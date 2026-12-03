@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Banco de práctica SD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: barra superior con filtros, lista de ejercicios a la izquierda, ejercicio activo a la derecha (una columna en teléfono) */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18222d; --muted:#5b6876; --line:#d9dfe5;
+  --accent:#e0661b; --accent-ink:#ffffff; --accent-soft:#fbe7da;
+  --u1:#3c6e9f; --u2:#7a4fa3; --u3:#14837a;
+  --ok:#1f8a4c; --warn:#b7791f; --bad:#c2413a;
+  --code-bg:#1d2733; --code-fg:#e6edf3;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11171d; --panel:#18212a; --ink:#e4e9ee; --muted:#93a1ae; --line:#2b3743;
+  --accent:#f07c33; --accent-ink:#1a1006; --accent-soft:#3a2516;
+  --u1:#7fb0e0; --u2:#b893dc; --u3:#4cc3b6;
+  --ok:#4cc280; --warn:#e3b04e; --bad:#f07a72;
+  --code-bg:#0b1016; --code-fg:#e6edf3; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11171d; --panel:#18212a; --ink:#e4e9ee; --muted:#93a1ae; --line:#2b3743;
+  --accent:#f07c33; --accent-ink:#1a1006; --accent-soft:#3a2516;
+  --u1:#7fb0e0; --u2:#b893dc; --u3:#4cc3b6;
+  --ok:#4cc280; --warn:#e3b04e; --bad:#f07a72;
+  --code-bg:#0b1016; --code-fg:#e6edf3; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3.5vw,2.2rem);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0;max-width:60ch}
+.progress{display:flex;flex-direction:column;gap:6px;min-width:220px}
+.progress small{color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.filters{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group label.t{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.86rem;padding:5px 12px;border-radius:99px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-rand{margin-left:auto}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 60px);overflow:auto;position:sticky;top:12px}
+.list ol{list-style:none;margin:0;padding:6px}
+.list li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;padding:9px 10px;border-radius:7px;cursor:pointer;font-size:.88rem}
+.list li button:hover{background:var(--bg)}
+.list li button[aria-current="true"]{background:var(--accent-soft)}
+.list li button:focus-visible{outline:2px solid var(--accent)}
+.tag{font-family:var(--mono);font-size:.7rem;font-weight:500;padding:2px 6px;border-radius:4px;color:var(--panel);white-space:nowrap}
+.tag.U1{background:var(--u1)}.tag.U2{background:var(--u2)}.tag.U3{background:var(--u3)}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line)}
+.dot.ok{background:var(--ok);border-color:var(--ok)}.dot.rep{background:var(--warn);border-color:var(--warn)}.dot.tried{border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px clamp(16px,3vw,30px);display:flex;flex-direction:column;gap:16px;min-width:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.8rem;color:var(--muted)}
+.mode{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--line);padding:2px 8px;border-radius:99px}
+.mode.exam{border-color:var(--accent);color:var(--accent)}
+.card h2{font-family:var(--display);font-weight:600;font-size:1.35rem;margin:0;text-wrap:balance}
+.scenario{background:var(--bg);border-left:3px solid var(--accent);padding:12px 14px;border-radius:0 8px 8px 0;max-width:75ch}
+.scenario b{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);display:block;margin-bottom:2px}
+.q{max-width:75ch;margin:0;white-space:pre-wrap}
+pre{background:var(--code-bg);color:var(--code-fg);font-family:var(--mono);font-size:.85rem;padding:14px;border-radius:8px;overflow-x:auto;margin:0;line-height:1.5}
+textarea{width:100%;min-height:200px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg);color:var(--ink);font:inherit;line-height:1.5}
+textarea.code{font-family:var(--mono);font-size:.86rem;background:var(--code-bg);color:var(--code-fg);min-height:260px;tab-size:2}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:inherit;font-weight:500;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.55;cursor:default}
+.hint{font-size:.82rem;color:var(--muted)}
+.fb{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.fb-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.score{font-family:var(--display);font-weight:800;font-size:1.8rem;font-variant-numeric:tabular-nums}
+.score.good{color:var(--ok)}.score.mid{color:var(--warn)}.score.low{color:var(--bad)}
+.fb h4{margin:4px 0 0;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.fb ul{margin:0;padding-left:20px}
+.fb .stream{white-space:pre-wrap;color:var(--muted);font-size:.9rem}
+.model{display:flex;flex-direction:column;gap:10px;border-top:1px dashed var(--line);padding-top:14px}
+.model h3{margin:0;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.model .txt{white-space:pre-wrap;max-width:75ch}
+.keys{margin:0;padding-left:20px}
+.mark{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.mark .btn[aria-pressed="true"].okb{background:var(--ok);color:var(--panel);border-color:var(--ok)}
+.mark .btn[aria-pressed="true"].repb{background:var(--warn);color:var(--panel);border-color:var(--warn)}
+.nav{margin-left:auto;display:flex;gap:8px}
+.empty{color:var(--muted);padding:16px}
+@media (max-width:820px){
+  .layout{grid-template-columns:1fr}
+  .list{position:static;max-height:260px}
+  .btn-rand{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Banco de práctica <span>SD</span></h1>
+      <p class="sub">Unidades 1, 2 y 3 (Docker) con casos nuevos. Escribe tu respuesta, pide que Claude la revise como lo haría el docente y después compárala con la respuesta modelo.</p>
+    </div>
+    <div class="progress">
+      <small id="progText">0 de 0 dominadas</small>
+      <div class="bar" aria-hidden="true"><i id="barOk" style="background:var(--ok);width:0"></i><i id="barRep" style="background:var(--warn);width:0"></i></div>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="group" role="group" aria-label="Unidad">
+      <label class="t">Unidad</label>
+      <button class="chip" data-f="unit" data-v="all" aria-pressed="true">Todas</button>
+      <button class="chip" data-f="unit" data-v="U1" aria-pressed="false">U1 Arquitectura</button>
+      <button class="chip" data-f="unit" data-v="U2" aria-pressed="false">U2 Comunicación</button>
+      <button class="chip" data-f="unit" data-v="U3" aria-pressed="false">U3 Docker</button>
+    </div>
+    <div class="group" role="group" aria-label="Modalidad">
+      <label class="t">Modalidad</label>
+      <button class="chip" data-f="mode" data-v="all" aria-pressed="true">Todas</button>
+      <button class="chip" data-f="mode" data-v="codigo" aria-pressed="false">Escribir código</button>
+      <button class="chip" data-f="mode" data-v="concepto" aria-pressed="false">Concepto</button>
+      <button class="chip" data-f="mode" data-v="decision" aria-pressed="false">Justificar decisión</button>
+      <button class="chip" data-f="mode" data-v="examen" aria-pressed="false">Examen real</button>
+    </div>
+    <button class="chip btn-rand" id="rand">Pregunta al azar</button>
+  </div>
+
+  <div class="layout">
+    <nav class="list" aria-label="Ejercicios"><ol id="list"></ol></nav>
+    <main class="card" id="card"></main>
+  </div>
+</div>
+
+<script>
+const MODES={codigo:"Escribir código",concepto:"Concepto",decision:"Justificar decisión"};
+const UNITS={U1:"Unidad 1 · Arquitectura",U2:"Unidad 2 · Comunicación",U3:"Unidad 3 · Docker"};
+
+const EX=[
+/* ---------- UNIDAD 1 ---------- */
+{id:"u1-tipos",unit:"U1",mode:"concepto",title:"¿Qué tipo de sistema distribuido es?",
+scenario:"El INAMHI quiere simular el clima de la Sierra. Para eso usa 40 servidores idénticos en un mismo cuarto, conectados por red de alta velocidad. Por otro lado, la Red de Hospitales del Austro conecta sensores de ritmo cardiaco de pacientes en casa con el sistema del hospital.",
+q:"1. ¿Qué tipo de sistema distribuido es cada uno (cómputo, información o masivo/embebido)?\n2. El del INAMHI, ¿es cluster o grid? ¿Qué cambiaría si usaran computadoras de tres universidades distintas, cada una con hardware diferente?",
+model:"1. INAMHI: sistema distribuido de CÓMPUTO, porque su objetivo es hacer cálculos de alto rendimiento (simulación). Hospitales: sistema distribuido MASIVO/EMBEBIDO, porque se basa en dispositivos embebidos y móviles (sensores) dentro de una red de cuidado de la salud.\n2. Es un CLUSTER: las máquinas son homogéneas (idénticas) y están en un mismo lugar. Si se usan computadoras de tres universidades con hardware distinto, pasa a ser un GRID (malla), cuya característica es la heterogeneidad.",
+keys:["Clasifica INAMHI como cómputo y hospitales como masivo/embebido","Justifica con el objetivo de cada sistema","Cluster = homogéneo; grid = heterogéneo"]},
+
+{id:"u1-caract",unit:"U1",mode:"concepto",title:"Característica que se rompe",
+scenario:"En la app MediCita (citas médicas en 5 clínicas), una paciente intenta agendar y ve en pantalla: \"Error: el nodo clinica-3.medicita.local no responde. Intente con clinica-1\".",
+q:"¿Qué característica de un sistema distribuido se está rompiendo? Explica por qué y propone cómo debería comportarse el sistema.",
+model:"Se rompe la TRANSPARENCIA. Un sistema distribuido debe dar la impresión de ser un único sistema coherente; la paciente no debería saber que existen nodos ni cuál falló. El mensaje le expone la distribución interna y le traslada a ella la tarea de elegir otro servidor.\nLo correcto: que el sistema redirija la petición a otro nodo disponible (por ejemplo, un balanceador o proxy) y, si de verdad no puede atender, mostrar un mensaje del negocio (\"No pudimos agendar, intenta en unos minutos\") sin detalles de infraestructura. También toca la disponibilidad / tolerancia a fallos.",
+keys:["Identifica transparencia","Explica que el usuario no debe ver la distribución","Propone redirigir a otro nodo o balanceo","Menciona tolerancia a fallos o disponibilidad (extra)"]},
+
+{id:"u1-rnf",unit:"U1",mode:"decision",title:"RF y RNF de una ticketera",
+scenario:"Entrevista con EventoTicket, que vende entradas para conciertos en Ecuador:\n- \"Queremos que la gente compre entradas y elija su asiento.\"\n- \"En la preventa de un concierto grande entran 30.000 personas en 5 minutos.\"\n- \"Hay que enviar la entrada por correo.\"\n- \"Si la página se cae en la preventa perdemos miles de dólares.\"\n- \"Los datos de la tarjeta no pueden filtrarse.\"",
+q:"Clasifica cada frase como RF o RNF (atributo de calidad). Luego justifica: ¿cuáles de ellas obligan a pensar en una arquitectura distribuida y por qué?",
+model:"RF: comprar entradas y elegir asiento; enviar la entrada por correo.\nRNF: 30.000 personas en 5 minutos (escalabilidad / rendimiento); no caerse en la preventa (disponibilidad); datos de tarjeta protegidos (seguridad).\nLos que empujan a distribuir son los RNF, sobre todo escalabilidad y disponibilidad: un solo servidor no aguanta el pico de la preventa y, si cae, cae todo. Distribuir permite escalar solo el módulo de compra, replicarlo y aislar fallos. Los RF por sí solos se podrían cumplir con un monolito; por eso el docente dice que la arquitectura la deciden los atributos de calidad.",
+keys:["Separa bien RF de RNF","Nombra el atributo de cada RNF (escalabilidad, disponibilidad, seguridad)","Argumenta que los RNF impulsan la arquitectura","Relaciona el pico de preventa con escalar o replicar"]},
+
+{id:"u1-escenario",unit:"U1",mode:"codigo",title:"Escribe un escenario de calidad medible",
+scenario:"El gerente de EventoTicket dice: \"El sistema tiene que ser rápido en la preventa\".",
+q:"Reescribe ese requisito vago como un escenario de calidad medible con sus cuatro partes: estímulo, entorno, respuesta y atributo. Después escribe un segundo escenario para disponibilidad.",
+starter:"Escenario 1\nEstímulo: \nEntorno: \nRespuesta: \nAtributo: \n\nEscenario 2\nEstímulo: \nEntorno: \nRespuesta: \nAtributo: ",
+code:true,
+model:"Escenario 1 (rendimiento + escalabilidad)\nEstímulo: 30.000 usuarios intentan reservar asiento en 5 minutos (~100 solicitudes/seg)\nEntorno: Preventa, hora pico, operación normal\nRespuesta: p95 de la reserva < 500 ms; p99 < 1 s; 0 % de asientos vendidos dos veces\nAtributo: Rendimiento y escalabilidad\n\nEscenario 2 (disponibilidad)\nEstímulo: Se cae una de las instancias del servicio de compras\nEntorno: Durante la preventa\nRespuesta: Las demás instancias siguen atendiendo; el usuario no pierde su compra; recuperación automática en < 30 s; disponibilidad mensual ≥ 99.9 %\nAtributo: Disponibilidad",
+keys:["Tiene las 4 partes","Usa números concretos (carga, tiempo, porcentaje)","Nombra el atributo","El segundo escenario trata un fallo y su recuperación"]},
+
+{id:"u1-monolito",unit:"U1",mode:"decision",title:"¿Monolito o microservicios?",
+scenario:"La Biblioteca Municipal de Paute quiere un sistema de préstamos de libros. Tiene 300 socios, 2 desarrolladores, los requisitos casi no cambian y el uso es parejo durante el día. Un proveedor les propone microservicios con Kafka y Kubernetes.",
+q:"¿Qué arquitectura recomiendas? Justifica desde la empresa (costos), el cliente y los usuarios. ¿En qué caso cambiarías tu decisión?",
+model:"Recomiendo un MONOLITO bien modularizado (por ejemplo cliente-servidor o N-capas).\nEmpresa: con 2 desarrolladores, microservicios + Kafka + Kubernetes suben mucho el costo de operación y mantenimiento; no hay quién lo administre.\nCliente: los requisitos son estables y la carga es baja y pareja; un monolito cumple todo sin complejidad extra.\nUsuarios: un monolito tiene menos latencia entre módulos y menos puntos de falla, así que la experiencia es igual o mejor.\nEl docente lo resume: distribuir solo vale la pena si los atributos de calidad lo exigen. Cambiaría la decisión si apareciera un cuello de botella medible, por ejemplo si se integran todas las bibliotecas de la provincia con miles de usuarios y se necesita alta disponibilidad o escalar partes por separado.",
+keys:["Elige monolito (modular)","Justifica con tamaño de equipo, carga y requisitos estables","Analiza al menos dos perspectivas (empresa, cliente, usuarios)","Dice cuándo distribuiría (cuello de botella medible)"]},
+
+{id:"u1-falacia",unit:"U1",mode:"decision",title:"Falacia en el campo",
+scenario:"AgroSensor instala sensores de humedad en fincas de Gualaceo. Cada sensor envía su lectura al servidor central con una petición HTTP cada minuto. En la zona la señal 3G se corta varias veces al día y se están perdiendo lecturas.",
+q:"¿Qué falacia de la computación distribuida asumió el equipo? ¿Qué atributo de calidad se afecta y qué estrategias de diseño propones?",
+model:"Asumieron que \"la red es confiable\". Se afecta la DISPONIBILIDAD (y la integridad de los datos).\nEstrategias: guardar las lecturas localmente en el sensor y reenviarlas cuando vuelva la red (buffer + retry con backoff), timeouts para no bloquearse, y pasar a comunicación asíncrona y persistente: el sensor publica en un broker (por ejemplo MQTT o Kafka) que guarda el mensaje aunque el consumidor no esté. Si la petición se reintenta, conviene que la lectura tenga un id para no guardarla dos veces (idempotencia).",
+keys:["Falacia: la red es confiable","Atributo: disponibilidad","Propone reintentos, timeout o buffer local","Propone mensajería persistente o asíncrona","Idempotencia ante reintentos (extra)"]},
+
+{id:"u1-disponibilidad",unit:"U1",mode:"concepto",title:"Calcular el tiempo caído",
+scenario:"PagoFácil, una billetera digital, negocia con un banco. El banco exige 99.9 % de disponibilidad anual y PagoFácil hoy garantiza 99 %.",
+q:"Calcula cuántas horas al año puede estar caído el sistema en cada caso (1 año = 8.760 h). ¿Por qué el docente dice que pasar de una cifra a otra puede cambiar todo el diseño?",
+model:"99 %: 1 % de 8.760 h = 87.6 h al año (~3.6 días).\n99.9 %: 0.1 % de 8.760 h = 8.76 h al año.\n(99.99 % serían ~52 minutos.)\nCambia el diseño porque con 8.76 h no alcanza para mantenimientos con el sistema apagado ni para recuperar a mano un servidor caído. Hay que tener réplicas, eliminar puntos únicos de falla, recuperación automática (restart, healthchecks), despliegues sin caída y quizá varias zonas. Un atributo de calidad cuantificado decide la arquitectura.",
+keys:["87.6 h para 99 %","8.76 h para 99.9 %","Explica que obliga a réplicas, sin punto único de falla y recuperación automática"]},
+
+{id:"u1-adr",unit:"U1",mode:"codigo",title:"Escribe un ADR",
+scenario:"AgroSensor decide que las alertas de helada (temperatura < 2 °C) se manejen con una arquitectura orientada a eventos: los sensores publican lecturas y varios servicios (alertas SMS, historial, panel) las consumen.",
+q:"Escribe el ADR completo de esta decisión con los campos que vimos en clase.",
+starter:"Título: ADR-00X: \nEstado: \nContexto: \nDecisión: \nConsecuencias:\n  + \n  - ",
+code:true,
+model:"Título: ADR-003: Usar arquitectura orientada a eventos para las lecturas de sensores\nEstado: Aceptado (30/11/2026)\nContexto: 2.000 sensores envían lecturas cada minuto desde zonas con red inestable. Tres servicios necesitan las mismas lecturas (alertas, historial, panel) y se espera agregar más. La alerta de helada debe llegar en < 1 min.\nDecisión: Los sensores publican cada lectura en un broker de mensajes (topic lecturas). Cada servicio se suscribe con su propio grupo de consumidores.\nConsecuencias:\n  + Desacoplamiento lógico: el sensor no conoce a los consumidores; agregar un servicio no cambia el productor.\n  + Desacoplamiento temporal: si el servicio de historial cae, los mensajes esperan en el broker.\n  + Absorbe picos de carga.\n  - Consistencia eventual: el panel puede mostrar datos con unos segundos de retraso.\n  - Hay que operar y monitorear el broker (más complejidad).\n  - Rastrear una lectura entre servicios es más difícil.",
+keys:["Tiene título, estado, contexto, decisión y consecuencias","El contexto da datos concretos (carga, requisitos)","Consecuencias positivas Y negativas","Relaciona la decisión con un atributo de calidad"]},
+
+{id:"u1-patron",unit:"U1",mode:"decision",title:"Un servicio lento tumba la app",
+scenario:"En VamosRide (app de movilidad), el servicio de \"tarifa dinámica\" empezó a responder en 25 s. Como el servicio de viajes lo llama de forma síncrona y espera, todos los hilos del servicio de viajes quedan ocupados y nadie puede pedir un carro, ni siquiera con tarifa normal.",
+q:"¿Qué patrón o patrones de la clase aplicarías? Explica cómo funcionan en este caso y qué vería el usuario.",
+model:"CIRCUIT BREAKER: tras varios fallos o respuestas lentas, el servicio de viajes \"abre el circuito\" y deja de llamar a tarifa dinámica por un tiempo; responde de inmediato con un valor por defecto (tarifa normal). Así se evita el fallo en cascada. Cada cierto tiempo prueba de nuevo (semiabierto).\nBULKHEAD: separar el pool de hilos que llama a tarifa del resto, para que un servicio lento no consuma todos los recursos.\nTIMEOUT: no esperar 25 s; cortar a, por ejemplo, 2 s.\nEl usuario sigue pudiendo pedir viaje, solo que con tarifa estándar, en vez de que la app se congele.",
+keys:["Circuit breaker explicado","Bulkhead o timeout","Menciona fallo en cascada","Describe la experiencia del usuario (respuesta degradada)"]},
+
+/* ---------- UNIDAD 2 ---------- */
+{id:"u2-clasif",unit:"U2",mode:"concepto",title:"Persistente o transitoria, síncrona o asíncrona",
+scenario:"Cuatro situaciones:\nA) Mandas un mensaje de WhatsApp a alguien con el celular apagado; lo recibe al prenderlo.\nB) Una llamada telefónica.\nC) Un navegador hace GET a una API REST y espera la respuesta.\nD) Un servicio publica \"pago-aprobado\" en Kafka y sigue con su trabajo.",
+q:"Clasifica cada una según persistencia (persistente/transitoria) y según sincronización (síncrona/asíncrona). Justifica cada clasificación.",
+model:"A) Persistente y asíncrona: el mensaje se guarda en el servidor hasta que el receptor está disponible, y el emisor no se queda esperando.\nB) Transitoria y síncrona: si el otro no contesta no queda nada guardado; ambos deben estar activos al mismo tiempo y esperan al otro.\nC) Transitoria y síncrona: si la API no está, la petición falla y no se guarda; el cliente se bloquea esperando la respuesta (acoplamiento temporal).\nD) Persistente y asíncrona: Kafka guarda el evento en su log aunque los consumidores estén caídos, y el productor continúa sin esperar.",
+keys:["A persistente/asíncrona","B transitoria/síncrona","C transitoria/síncrona","D persistente/asíncrona","Justifica con 'se guarda o no' y 'espera o no'"]},
+
+{id:"u2-tcpudp",unit:"U2",mode:"decision",title:"TCP o UDP",
+scenario:"Una universidad tiene dos necesidades:\n1) Transmitir en vivo la voz y el video de una clase virtual a 200 estudiantes.\n2) Enviar el archivo final de notas del semestre a la secretaría.",
+q:"¿Qué protocolo de transporte usarías en cada caso? Justifica con garantía de entrega, orden y latencia.",
+model:"1) UDP: en tiempo real importa más la latencia baja que recibir todo. Si se pierde un paquete de audio es mejor saltarlo que esperar su retransmisión (con TCP la imagen se congelaría). UDP no tiene handshake ni control de flujo, así que tiene menos overhead.\n2) TCP: el archivo de notas no puede llegar incompleto ni desordenado. TCP es orientado a conexión (handshake SYN, SYN-ACK, ACK), garantiza entrega y orden y retransmite lo perdido. La latencia extra no importa.",
+keys:["UDP para el streaming","TCP para el archivo","Justifica con latencia vs garantía y orden","Menciona handshake o retransmisión (extra)"]},
+
+{id:"u2-socket",unit:"U2",mode:"codigo",title:"Servidor TCP con sockets en Python",
+scenario:"Una estación meteorológica envía por TCP la temperatura como texto, por ejemplo \"18.5\". El servidor debe responder \"ALERTA\" si es menor que 2 y \"OK\" en otro caso.",
+q:"Escribe el servidor en Python con el módulo socket (puerto 6000). Atiende un cliente a la vez en un bucle. Indica en qué línea se usan bind, listen y accept y qué hace cada uno.",
+starter:"import socket\n\nHOST = \"0.0.0.0\"\nPORT = 6000\n\n",
+code:true,
+model:"import socket\n\nHOST = \"0.0.0.0\"\nPORT = 6000\n\nwith socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:\n    s.bind((HOST, PORT))      # asocia el socket a IP y puerto\n    s.listen()                # queda en modo escucha\n    while True:\n        conn, addr = s.accept()   # bloquea hasta que llega un cliente\n        with conn:\n            data = conn.recv(1024)\n            if not data:\n                continue\n            temp = float(data.decode().strip())\n            resp = \"ALERTA\" if temp < 2 else \"OK\"\n            conn.sendall(resp.encode())\n\nAF_INET = IPv4, SOCK_STREAM = TCP. bind fija la dirección, listen la pone a escuchar y accept devuelve un socket nuevo por cada conexión. Atiende uno a la vez porque accept y recv bloquean; para varios a la vez se usarían hilos o asyncio.",
+keys:["AF_INET y SOCK_STREAM (TCP)","bind, listen, accept en orden correcto","recv, decode, compara y sendall","Explica qué hace cada llamada"]},
+
+{id:"u2-proto",unit:"U2",mode:"codigo",title:"Contrato gRPC para una billetera",
+scenario:"PagoFácil necesita un servicio interno gRPC \"Billetera\" con dos operaciones:\n- ConsultarSaldo: recibe el id de cuenta y devuelve saldo y moneda.\n- StreamMovimientos: recibe el id de cuenta y el servidor envía los movimientos uno por uno a medida que ocurren.",
+q:"Escribe el archivo .proto. Después explica qué tipo de RPC es cada operación y para qué sirven los números = 1, = 2.",
+starter:"syntax = \"proto3\";\n\n",
+code:true,
+model:"syntax = \"proto3\";\n\nservice Billetera {\n  rpc ConsultarSaldo (CuentaRequest) returns (SaldoReply);\n  rpc StreamMovimientos (CuentaRequest) returns (stream Movimiento);\n}\n\nmessage CuentaRequest {\n  string id_cuenta = 1;\n}\n\nmessage SaldoReply {\n  double saldo = 1;\n  string moneda = 2;\n}\n\nmessage Movimiento {\n  string id = 1;\n  double monto = 2;\n  string tipo = 3;     // DEBITO o CREDITO\n  string fecha = 4;\n}\n\nConsultarSaldo es UNARIO (una petición, una respuesta). StreamMovimientos es SERVER STREAMING (una petición, muchas respuestas). Los números identifican cada campo en el formato binario de Protobuf; gracias a ellos se pueden agregar campos nuevos sin romper clientes viejos (compatibilidad hacia atrás). protoc genera el código cliente y servidor a partir de este archivo.",
+keys:["Sintaxis proto3 con service y message","Usa 'stream' solo en la respuesta del segundo rpc","Unario vs server streaming","Números de campo = identificadores binarios / compatibilidad"]},
+
+{id:"u2-semantica",unit:"U2",mode:"decision",title:"Semántica de falla en cada operación",
+scenario:"En PagoFácil, el cliente llama por RPC y a veces hay timeout sin saber si el servidor alcanzó a ejecutar la operación. Las operaciones son:\na) Consultar saldo.\nb) Transferir 50 USD a otra cuenta.\nc) Registrar que el usuario abrió la app (solo para estadísticas, se guarda con un id único de evento).",
+q:"¿Qué semántica de falla usarías en cada una (al menos una vez, a lo sumo una vez, exactamente una vez)? Justifica.",
+model:"a) Al menos una vez: es una lectura idempotente; repetirla no cambia nada, así que se puede reintentar sin riesgo.\nb) Exactamente una vez (o como mínimo a lo sumo una vez con detección de duplicados): repetir la transferencia cobraría dos veces y perderla también es inaceptable. Se logra con un id de idempotencia por transferencia y transacciones.\nc) Al menos una vez: como cada evento tiene un id único, el servidor puede descartar duplicados, así que reintentar no daña. Perder algunos tampoco sería grave.\nIdea clave: reintentar solo es seguro si la operación es idempotente.",
+keys:["a) al menos una vez por idempotente","b) exactamente una vez o a lo sumo una vez, con id de idempotencia","c) al menos una vez (id único permite descartar duplicados)","Relaciona reintento con idempotencia"]},
+
+{id:"u2-rest",unit:"U2",mode:"codigo",title:"Diseña los endpoints REST",
+scenario:"La biblioteca de Paute necesita una API REST para: listar libros, ver un libro, registrar un préstamo, devolver un libro (cambiar el estado del préstamo) y eliminar un libro dado de baja.",
+q:"Escribe cada endpoint con su verbo HTTP, la URL y el código de respuesta exitoso. Agrega dos errores posibles con su código. Explica qué significa que REST sea sin estado.",
+starter:"VERBO  URL                      ÉXITO\n",
+code:true,
+model:"VERBO   URL                                  ÉXITO\nGET     /libros                              200 OK\nGET     /libros/{id}                         200 OK\nPOST    /prestamos                           201 Created\nPATCH   /prestamos/{id}  {\"estado\":\"DEVUELTO\"}  200 OK\nDELETE  /libros/{id}                         204 No Content\n\nErrores:\nGET /libros/999 si no existe        -> 404 Not Found\nPOST /prestamos de un libro ya prestado -> 409 Conflict\nPOST /prestamos con datos inválidos -> 400 Bad Request\n\nSin estado: cada petición lleva toda la información necesaria (por ejemplo el token) y el servidor no recuerda nada del cliente entre peticiones. Por eso cualquier réplica puede atender cualquier petición y la API se puede escalar horizontalmente.",
+keys:["Recursos en plural en la URL, no verbos en la URL","Verbos correctos (GET, POST, PATCH/PUT, DELETE)","Códigos 200/201/204 y errores 404/409/400","Sin estado ligado a escalar con réplicas"]},
+
+{id:"u2-broker",unit:"U2",mode:"decision",title:"Kafka o RabbitMQ",
+scenario:"AgroSensor tiene dos necesidades:\n1) Guardar el flujo de todas las lecturas para que el equipo de datos las vuelva a procesar meses después con un modelo nuevo.\n2) Enviar correos de bienvenida cuando un agricultor se registra; cada correo se manda una vez y ya.",
+q:"¿Qué broker eliges para cada caso? Justifica con el modelo (log vs cola), la persistencia y el replay.",
+model:"1) KAFKA: es un log distribuido de eventos que persiste todo según la retención; los consumidores leen desde cualquier offset, así que se puede hacer replay meses después. Además soporta un throughput muy alto (miles de sensores).\n2) RABBITMQ: es una cola de mensajes (push); el mensaje se elimina cuando el consumidor lo confirma (ACK). Para tareas en segundo plano como mandar un correo no se necesita volver a leerlo. Es más simple de operar para este caso.\nSe podría usar Kafka para ambos, pero en 2) su ventaja de replay no aporta.",
+keys:["Kafka para el histórico por replay/offset","RabbitMQ (cola) para tareas únicas","Log persistente vs eliminar al ACK","Menciona throughput o simplicidad"]},
+
+{id:"u2-particiones",unit:"U2",mode:"concepto",title:"Particiones y grupos de consumidores",
+scenario:"El topic \"viajes-terminados\" de VamosRide tiene 4 particiones. El servicio de facturación levanta 6 instancias, todas en el mismo consumer group \"facturacion\". El servicio de analítica tiene 1 instancia en el grupo \"analitica\".",
+q:"1. ¿Cuántas instancias de facturación reciben mensajes? ¿Qué hacen las demás?\n2. ¿Analítica recibe los mismos mensajes que facturación o se los reparten?\n3. Si quieres que facturación procese más rápido, ¿qué cambias?",
+model:"1. Solo 4 reciben mensajes: dentro de un grupo, cada partición la lee UNA sola instancia. Las 2 sobrantes quedan ociosas (sirven de reserva: si una cae, toman su partición en el rebalanceo).\n2. Analítica recibe TODOS los mensajes, porque es otro grupo. Los grupos no se reparten entre sí; cada grupo lleva su propio offset.\n3. Aumentar el número de particiones del topic (por ejemplo a 6 u 8) y tener tantas instancias como particiones. Más instancias que particiones no ayuda. Por eso las particiones definen el máximo de paralelismo.",
+keys:["4 activas, 2 ociosas","Una partición por consumidor dentro del grupo","Otro grupo recibe todo (offset propio)","Para escalar: más particiones"]},
+
+{id:"u2-ws",unit:"U2",mode:"decision",title:"Posición del bus en vivo",
+scenario:"RutaBus Cuenca quiere que 5.000 usuarios vean en el mapa la posición de su bus, que cambia cada 3 segundos. Un desarrollador propone que la app haga GET /buses/{id}/posicion cada 3 s.",
+q:"¿Qué problema tiene esa propuesta? ¿Qué mecanismo propones y por qué? Menciona cómo se abre la conexión.",
+model:"Con polling REST: 5.000 usuarios × 1 petición cada 3 s ≈ 1.667 peticiones/seg, muchas sin cambios. Cada una abre o usa una petición HTTP con todas sus cabeceras (mucho overhead) y el dato llega con hasta 3 s de retraso.\nPropongo WEBSOCKETS: un canal full-duplex sobre una conexión TCP persistente. El servidor hace push de la posición solo cuando cambia, con poco overhead porque las cabeceras van solo al inicio.\nLa conexión empieza con un handshake HTTP: el cliente envía GET con Upgrade: websocket y Connection: Upgrade, y el servidor responde 101 Switching Protocols. Desde ahí ya no es HTTP.\nAlternativa válida: gRPC server streaming, pero desde un navegador WebSocket es lo más directo.",
+keys:["Explica el costo del polling (peticiones, overhead, retraso)","Elige WebSocket (o streaming) con push del servidor","Conexión persistente full-duplex","Handshake Upgrade + 101 Switching Protocols"]},
+
+{id:"u2-mix",unit:"U2",mode:"decision",title:"Un mecanismo para cada comunicación",
+scenario:"VamosRide tiene estas comunicaciones:\n1) La app pública para socios externos consulta el historial de viajes.\n2) El servicio de precios (Go) y el de viajes (Java) se llaman miles de veces por segundo dentro del clúster.\n3) Cuando termina un viaje, facturación, analítica y puntos de fidelidad deben enterarse.\n4) El pasajero ve en vivo cómo se acerca su conductor.",
+q:"Elige el mecanismo de comunicación para cada una y justifica con acoplamiento, latencia o dirección de la comunicación.",
+model:"1) REST: API pública; HTTP/JSON es universal, bajo acoplamiento y fácil de documentar con OpenAPI.\n2) gRPC: interno y de alto rendimiento; Protobuf binario + HTTP/2 da latencia muy baja y el .proto genera código para Go y Java (multilenguaje con contrato fuerte).\n3) Kafka (MOM): un evento \"viaje-terminado\" que varios consumen; desacoplamiento lógico y temporal; agregar un consumidor no toca al productor.\n4) WebSocket: bidireccional y en tiempo real, el servidor empuja la posición.\nConclusión del docente: no hay un mecanismo universal; se elige según lo que exige cada comunicación.",
+keys:["REST para la API pública","gRPC para lo interno multilenguaje","Kafka para el evento con varios consumidores","WebSocket para tiempo real","Cada elección con su justificación"]},
+
+/* ---------- UNIDAD 3 ---------- */
+{id:"u3-cmd1",unit:"U3",mode:"codigo",title:"Analiza la secuencia de comandos",
+scenario:"Tienes una imagen local tareas:1.0 (API Node.js que escucha en el puerto 3000).",
+q:"Indica qué imprime u ocurre en cada línea y justifica:\n\n$ docker run -d --name cache redis:7.2\n$ docker run -d --name api1 -p 3000:3000 tareas:1.0\n$ docker run -d --name api2 -p 3001:3000 tareas:1.0\n$ docker run -d --name api3 -p 3000:3000 tareas:1.0\n$ docker stop api1\n$ docker run -d --name api3 -p 3000:3000 tareas:1.0\n$ docker rmi tareas:1.0\n\nPreguntas: ¿por qué api2 sí arranca? ¿Qué pasa con el último run y por qué? ¿Funciona el rmi?",
+code:true,
+model:"1) Descarga redis:7.2 si no existe (pull) y crea el contenedor cache; imprime el ID. Sin -p: solo accesible dentro de la red de Docker.\n2) Crea api1, publica host:3000 -> contenedor:3000; imprime el ID.\n3) api2 ARRANCA: usa el puerto 3001 del host, que está libre. Dentro del contenedor también usa 3000, pero cada contenedor tiene su propia red y sus propios puertos; el conflicto solo existe en el host.\n4) api3 se CREA pero no inicia: \"Bind for 0.0.0.0:3000 failed: port is already allocated\". Queda en estado Created.\n5) Detiene api1 (imprime api1) y libera el puerto 3000. api1 sigue existiendo (Exited).\n6) FALLA, pero ahora por otro motivo: \"Conflict. The container name /api3 is already in use\". El nombre lo tiene el contenedor creado en el paso 4. Habría que hacer docker rm api3 o docker start api3 (ahora sí arrancaría porque el puerto está libre).\n7) FALLA: api1, api2 y api3 existen y fueron creados desde tareas:1.0 (api2 incluso está corriendo). Hay que eliminar primero esos contenedores (docker rm -f api1 api2 api3) o forzar.",
+keys:["api2 arranca: otro puerto del host","api3 queda en Created por puerto ocupado","El segundo run falla por NOMBRE repetido","rmi falla porque hay contenedores que usan la imagen","Cada respuesta justificada"]},
+
+{id:"u3-cache",unit:"U3",mode:"codigo",title:"Arregla el orden de las capas",
+scenario:"Este Dockerfile de una API Node tarda 3 minutos en construir cada vez que cambias una sola línea de código:\n\nFROM node:latest\nWORKDIR /app\nCOPY . .\nRUN npm install\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]",
+q:"Explica por qué tarda tanto. Reescribe el Dockerfile corrigiendo el orden de capas y los demás problemas que veas (hay al menos tres más).",
+starter:"FROM \n",
+code:true,
+model:"FROM node:20.18-alpine\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\nCOPY . .\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]\n\n+ archivo .dockerignore con: node_modules, .git, .env, *.log\n\nPor qué tardaba: Docker cachea cada instrucción como una capa. Si cambia algo en una capa, se invalidan todas las siguientes. Con COPY . . antes de npm install, cualquier cambio de código invalida la capa de dependencias y se reinstala todo. Copiando primero solo package*.json, las dependencias se reinstalan únicamente si cambia package.json.\nOtros problemas: (1) node:latest no es reproducible; mañana puede ser otra versión → fijar versión. (2) corría como root → USER node (la imagen oficial trae ese usuario). (3) sin .dockerignore se copiaban node_modules locales, .git y secretos. (4) npm ci es más reproducible que npm install y --omit=dev reduce la imagen.",
+keys:["Explica la invalidación de caché de capas","Copia package.json antes del código","Versión fija en FROM","Usuario no root","Menciona .dockerignore"]},
+
+{id:"u3-dockerfile-py",unit:"U3",mode:"codigo",title:"Dockerfile para una API Flask",
+scenario:"notas-api es una API Flask. Archivos: app.py, requirements.txt (incluye gunicorn). En producción se ejecuta con: gunicorn -b 0.0.0.0:8000 app:app. Tiene un endpoint GET /salud.",
+q:"Escribe el Dockerfile cumpliendo: versión fija, no root, capas ordenadas, healthcheck. Luego escribe el .dockerignore y justifica dos decisiones.",
+starter:"FROM \n",
+code:true,
+model:"FROM python:3.12.7-slim\nENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN useradd -r -u 1001 appuser && chown -R appuser /app\nUSER appuser\nEXPOSE 8000\nHEALTHCHECK --interval=10s --timeout=3s --retries=3 \\\n  CMD python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/salud')\" || exit 1\nCMD [\"gunicorn\", \"-b\", \"0.0.0.0:8000\", \"app:app\"]\n\n.dockerignore:\n__pycache__/\n*.pyc\n.venv/\n.git/\n.env\n\nJustificaciones: slim con versión exacta porque es pequeña y reproducible (alpine puede dar problemas compilando librerías de Python con musl). Usuario no root para que, si alguien compromete la app, no tenga privilegios de root dentro del contenedor. El healthcheck usa Python porque la imagen slim no trae curl. Se escucha en 0.0.0.0 porque 127.0.0.1 dentro del contenedor no sería alcanzable desde fuera.",
+keys:["FROM con versión exacta","requirements antes del código","Usuario no root","HEALTHCHECK funcional","Escucha en 0.0.0.0","Justifica al menos dos decisiones"]},
+
+{id:"u3-multistage",unit:"U3",mode:"codigo",title:"Build multi-etapa para Spring Boot",
+scenario:"reservas-api es un proyecto Spring Boot con Maven (pom.xml, src/). Genera target/reservas.jar y escucha en el puerto 8080. La imagen actual pesa 780 MB porque incluye Maven y el JDK.",
+q:"Escribe un Dockerfile multi-etapa. Explica qué ganas frente a una sola etapa y por qué copias el pom.xml por separado.",
+starter:"FROM maven:3.9.9-eclipse-temurin-21 AS build\n",
+code:true,
+model:"FROM maven:3.9.9-eclipse-temurin-21 AS build\nWORKDIR /src\nCOPY pom.xml .\nRUN mvn -q dependency:go-offline\nCOPY src ./src\nRUN mvn -q package -DskipTests\n\nFROM eclipse-temurin:21-jre-alpine\nWORKDIR /app\nRUN addgroup -S app && adduser -S app -G app\nCOPY --from=build /src/target/reservas.jar app.jar\nUSER app\nEXPOSE 8080\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]\n\nGanancia: la imagen final solo lleva el JRE y el .jar (~200 MB en lugar de ~780 MB). Maven, el JDK y el código fuente se quedan en la etapa de build y no viajan a producción: menos tamaño, menos tiempo de descarga y menos superficie de ataque.\npom.xml por separado: así la capa de dependencias (go-offline) se cachea y solo se vuelve a descargar todo si cambia el pom, no cada vez que cambias una clase.",
+keys:["Dos etapas con AS build y COPY --from","Imagen final solo JRE","pom.xml y dependencias antes del src","Usuario no root","Explica tamaño y superficie de ataque"]},
+
+{id:"u3-compose",unit:"U3",mode:"codigo",title:"docker-compose con réplicas, proxy y BD",
+scenario:"Quieres levantar con un solo comando: notas-api (imagen construida desde ./api, puerto interno 8000) con 3 réplicas, un Nginx como única entrada en el puerto 80 del host, y PostgreSQL 16 con datos persistentes. La BD no debe ser accesible desde fuera. Las credenciales están en un archivo .env.",
+q:"Escribe el docker-compose.yml. Incluye redes, volumen, healthcheck de la BD, depends_on con condición y política de reinicio.",
+starter:"services:\n",
+code:true,
+model:"services:\n  proxy:\n    image: nginx:1.27-alpine\n    ports:\n      - \"80:80\"\n    volumes:\n      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro\n    depends_on:\n      api:\n        condition: service_healthy\n    networks: [frontend]\n    restart: unless-stopped\n\n  api:\n    build: ./api\n    deploy:\n      replicas: 3\n    environment:\n      DB_HOST: db\n      DB_USER: \${POSTGRES_USER}\n      DB_PASSWORD: \${POSTGRES_PASSWORD}\n      DB_NAME: \${POSTGRES_DB}\n    depends_on:\n      db:\n        condition: service_healthy\n    networks: [frontend, backend]\n    restart: unless-stopped\n\n  db:\n    image: postgres:16.4-alpine\n    env_file: .env\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}\"]\n      interval: 5s\n      timeout: 3s\n      retries: 10\n    networks: [backend]\n    restart: unless-stopped\n\nnetworks:\n  frontend:\n  backend:\n    internal: true\n\nvolumes:\n  pgdata:\n\nClaves: solo proxy publica puertos (api no tiene ports, así se pueden tener 3 réplicas sin choque y no se llega a ellas desde fuera). La BD está solo en la red backend marcada internal. El volumen con nombre pgdata hace que los datos sobrevivan a down/up. depends_on con service_healthy evita que la API arranque antes de que Postgres acepte conexiones.",
+keys:["Solo el proxy publica puerto","api sin ports y con replicas: 3","Volumen con nombre para Postgres","Red interna para la BD","healthcheck + depends_on condition: service_healthy","Credenciales desde .env, no escritas en el compose","restart policy"]},
+
+{id:"u3-nginx",unit:"U3",mode:"codigo",title:"Nginx como balanceador",
+scenario:"Siguiendo el compose anterior, Nginx debe repartir las peticiones entre las 3 réplicas del servicio api (puerto 8000).",
+q:"Escribe nginx.conf. Explica cómo encuentra Nginx a las réplicas sin conocer sus IP y qué estrategia de balanceo usa por defecto.",
+starter:"upstream api_backend {\n",
+code:true,
+model:"upstream api_backend {\n    server api:8000;\n}\n\nserver {\n    listen 80;\n\n    location / {\n        proxy_pass http://api_backend;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_connect_timeout 3s;\n        proxy_next_upstream error timeout http_502;\n    }\n}\n\nDocker tiene un DNS interno: el nombre del servicio \"api\" resuelve a las IP de todas sus réplicas en la red compartida (service discovery). Por eso no se escriben IP, que además cambian al recrear contenedores. Por defecto Nginx usa round robin: reparte las peticiones por turnos.\nOjo: Nginx resuelve el nombre al arrancar; si escalas después, conviene reiniciar el proxy o usar resolver 127.0.0.11 con una variable.",
+keys:["upstream + proxy_pass","Usa el nombre del servicio, no IP","DNS interno de Docker / service discovery","Round robin por defecto"]},
+
+{id:"u3-volumen",unit:"U3",mode:"decision",title:"¿Dónde viven los datos?",
+scenario:"Un compañero levanta PostgreSQL así: docker run -d --name db -e POSTGRES_PASSWORD=1234 postgres:16. Crea 200 registros, luego hace docker rm -f db y lo vuelve a crear con el mismo comando. Los datos desaparecieron.",
+q:"1. ¿Por qué se perdieron?\n2. Compara volumen con nombre, bind mount y no usar nada. ¿Cuál eliges para la BD y por qué?\n3. ¿Qué diferencia hay entre docker compose down y docker compose down -v?",
+model:"1. Los datos estaban en la capa escribible del contenedor. Esa capa vive y muere con el contenedor: al hacer rm se borró. La imagen es de solo lectura y no guarda cambios.\n2. Sin nada: se pierde al eliminar el contenedor. Bind mount (./datos:/var/lib/postgresql/data): usa una carpeta del host; depende de rutas y permisos de cada máquina (en Windows suele dar problemas de permisos con Postgres). Volumen con nombre: lo gestiona Docker, es portable entre máquinas, no depende de rutas y tiene buen rendimiento. Elijo VOLUMEN CON NOMBRE para la BD; el bind mount lo dejaría para archivos de configuración o código en desarrollo.\n3. down detiene y elimina contenedores y redes pero CONSERVA los volúmenes: al volver a hacer up, los datos siguen. down -v además borra los volúmenes: se pierden los datos.",
+keys:["Capa escribible del contenedor se borra con él","Compara las tres opciones","Elige volumen con nombre y justifica","down conserva volúmenes, down -v los borra"]},
+
+{id:"u3-capas",unit:"U3",mode:"concepto",title:"Imagen, contenedor y capas",
+scenario:"Construyes reservas:2.0 y luego ejecutas: docker tag reservas:2.0 tuusuario/reservas:2.0 y docker tag reservas:2.0 reservas:latest. Después levantas 3 contenedores de reservas:2.0.",
+q:"1. ¿Cuál es la diferencia entre imagen y contenedor? Usa una analogía.\n2. ¿Cuántas imágenes hay realmente después de los dos tag? ¿Cuánto espacio extra ocupan?\n3. ¿Los 3 contenedores copian la imagen completa?",
+model:"1. La imagen es una plantilla de solo lectura formada por capas (como una clase o un molde). El contenedor es una instancia en ejecución de esa imagen (como un objeto), con una capa escribible propia encima.\n2. Hay UNA sola imagen. docker images mostrará 3 filas, pero las tres tienen el mismo IMAGE ID: un tag es solo una etiqueta que apunta a la misma imagen. No ocupa espacio extra.\n3. No. Los 3 comparten las mismas capas de solo lectura; cada uno agrega solo una capa delgada escribible (copy-on-write). Por eso levantar réplicas es rápido y barato en disco.",
+keys:["Imagen = plantilla de solo lectura; contenedor = instancia","Analogía clara","Tags apuntan al mismo IMAGE ID, sin espacio extra","Capas compartidas + capa escribible por contenedor"]},
+
+{id:"u3-unaimagen",unit:"U3",mode:"decision",title:"Todo en una sola imagen",
+scenario:"Un examen pide: \"Una sola imagen que, con docker run, levante a la vez Nginx, una API Java y PostgreSQL\". Docker recomienda un proceso por contenedor.",
+q:"1. ¿Qué problema hay al poner varios procesos en un contenedor y cómo lo resuelves (gestor de procesos)?\n2. ¿Cómo garantizas persistencia de la BD en este caso?\n3. Justifica por qué en producción real preferirías separar en varios contenedores.",
+model:"1. Un contenedor ejecuta un proceso principal (PID 1); si solo lanzas uno, los demás no arrancan, y si uno muere nadie lo reinicia. Se usa un gestor de procesos como SUPERVISORD: es el PID 1, arranca Nginx, Postgres y la API, los reinicia si caen y permite definir prioridades (primero Postgres, al final Nginx). Alternativa: un script de entrada, pero no reinicia procesos ni maneja bien las señales.\n2. Declarando VOLUME /var/lib/postgresql/data en el Dockerfile y ejecutando con -v pgdata:/var/lib/postgresql/data, para que los datos estén fuera de la capa escribible. Inicializar la BD solo si el directorio está vacío.\n3. En producción: cada servicio escala por separado (puedo tener 3 APIs y 1 BD), se actualiza uno sin tocar los otros, un fallo queda aislado, los logs y healthchecks son por servicio y la imagen es más pequeña. Una sola imagen solo conviene para distribuir una demo fácil de ejecutar.",
+keys:["PID 1 / un proceso por contenedor","Supervisord como gestor (arranque, reinicio, orden)","Volumen para el directorio de datos de Postgres","Ventajas de separar: escalar, aislar fallos, actualizar"]},
+
+{id:"u3-arranque",unit:"U3",mode:"decision",title:"La API tarda en arrancar",
+scenario:"Con docker compose up, Nginx arranca en 1 s y la API Spring Boot tarda 20 s. Durante esos 20 s, quien abre la página ve \"502 Bad Gateway\". Además la API a veces falla al inicio con \"Connection refused\" hacia Postgres.",
+q:"Explica por qué ocurre cada error y cómo lo resuelves en compose. ¿Por qué depends_on solo (sin condición) no alcanza?",
+model:"502: Nginx ya acepta peticiones y las reenvía a la API, pero la API aún no escucha; Nginx recibe connection refused y devuelve 502.\nConnection refused a Postgres: el contenedor de Postgres ya está \"iniciado\" pero el servidor todavía no acepta conexiones.\ndepends_on simple solo espera a que el contenedor ARRANQUE, no a que el servicio esté LISTO.\nSolución: healthcheck en db (pg_isready) y en api (GET /actuator/health o /salud con start_period: 30s), y depends_on con condition: service_healthy (api depende de db sano; proxy depende de api sano). Como respaldo, que la API reintente conectarse a la BD y que Nginx tenga proxy_next_upstream. Así ningún servicio atiende antes de que sus dependencias estén listas.",
+keys:["Explica el 502 (proxy listo, API no)","Contenedor iniciado ≠ servicio listo","healthcheck + condition: service_healthy","start_period o reintentos como respaldo"]},
+
+{id:"u3-escalar",unit:"U3",mode:"decision",title:"¿Qué se puede escalar tal como está?",
+scenario:"Tu sistema tiene:\nA) Una API REST sin estado que guarda todo en PostgreSQL.\nB) Un servidor de chat WebSocket que guarda en memoria qué usuario está en qué sala.\nC) Un consumidor de Kafka en un topic con 3 particiones.\nD) Un PostgreSQL.",
+q:"Si haces docker compose up --scale X=3 en cada uno, ¿qué pasa? Indica cuáles escalan sin cambios y cuáles no, según su mecanismo de comunicación y su estado.",
+model:"A) SÍ escala: al ser sin estado, cualquier réplica atiende cualquier petición; el estado está en la BD. Con el proxy delante, las 3 réplicas se reparten el tráfico.\nB) NO escala tal cual: cada réplica tiene sus propias conexiones y su propia memoria. Si Ana está conectada a la réplica 1 y Luis a la 2, no se ven los mensajes. Habría que compartir el estado (Redis pub/sub o un broker) y usar sticky sessions.\nC) SÍ escala hasta 3: en el mismo consumer group Kafka asigna una partición a cada réplica. Una cuarta réplica quedaría ociosa.\nD) NO: 3 Postgres serían 3 bases independientes con datos distintos (y pelearían por el mismo volumen). Escalar una BD requiere replicación primaria-réplica, no --scale.",
+keys:["A escala por ser sin estado","B no escala: estado en memoria y conexiones persistentes","C escala hasta el número de particiones","D no escala con --scale (necesita replicación)"]},
+
+{id:"u3-hub",unit:"U3",mode:"codigo",title:"Publicar en Docker Hub",
+scenario:"Tu usuario de Docker Hub es tuusuario. La imagen local se llama notas-api:1.0. Otro desarrollador debe poder usarla sin ver tu código.",
+q:"1. Escribe los comandos para publicarla.\n2. Escribe el comando con el que el otro desarrollador la ejecuta.\n3. ¿Qué información pondrías en la descripción del repositorio en Docker Hub?",
+starter:"$ docker login\n",
+code:true,
+model:"1.\n$ docker login\n$ docker tag notas-api:1.0 tuusuario/notas-api:1.0\n$ docker tag notas-api:1.0 tuusuario/notas-api:latest\n$ docker push tuusuario/notas-api:1.0\n$ docker push tuusuario/notas-api:latest\n\n2.\n$ docker run -d --name notas -p 8000:8000 -v notas-data:/app/data tuusuario/notas-api:1.0\n(docker run hace pull automáticamente si no la tiene)\n\n3. En la descripción: qué hace la imagen; el comando docker run listo para copiar; el puerto que expone; las variables de entorno que acepta y sus valores por defecto; los volúmenes donde se guardan los datos; los endpoints principales (por ejemplo /salud); las etiquetas disponibles (1.0, latest); y requisitos (arquitectura amd64/arm64). Sin esto, nadie sabe qué puerto mapear ni dónde persisten los datos.",
+keys:["tag con usuario/repositorio:versión","push de la etiqueta","docker run con -p (y -v si aplica)","Descripción con puertos, variables, volúmenes y ejemplo"]},
+
+{id:"u3-secretos",unit:"U3",mode:"decision",title:"Credenciales fuera del repositorio",
+scenario:"Un compañero escribió en el Dockerfile: ENV DB_PASSWORD=Cuenca2026 y en el compose environment: POSTGRES_PASSWORD: Cuenca2026. Subió todo a GitHub público.",
+q:"¿Qué riesgos hay? ¿Cómo lo corriges? ¿Por qué una variable en el Dockerfile es peor que una en tiempo de ejecución?",
+model:"Riesgos: cualquiera que vea el repo tiene la contraseña; queda en el historial de git aunque la borres después; y como ENV queda dentro de la imagen, cualquiera que descargue la imagen la ve con docker history o docker inspect.\nCorrección: (1) cambiar la contraseña, porque ya se filtró. (2) mover las credenciales a un archivo .env que está en .gitignore. (3) subir un .env.example con los nombres de las variables pero sin valores reales. (4) en compose usar env_file: .env o ${POSTGRES_PASSWORD}. (5) quitar el ENV del Dockerfile.\nEn el Dockerfile la variable se \"hornea\" en una capa de la imagen y viaja a donde viaje la imagen; en tiempo de ejecución se inyecta al crear el contenedor y la misma imagen sirve para desarrollo y producción con distintos valores.",
+keys:["Expuesta en repo, historial y en la imagen","Rotar la contraseña","Archivo .env en .gitignore + .env.example","ENV en Dockerfile queda en la capa de la imagen"]},
+
+{id:"u3-restart",unit:"U3",mode:"concepto",title:"Políticas de reinicio",
+scenario:"Tu API tiene restart: unless-stopped. Haces tres pruebas: (1) la app lanza una excepción y el proceso termina con código 1; (2) ejecutas docker stop api; (3) reinicias la computadora y Docker Desktop vuelve a arrancar.",
+q:"¿Qué pasa en cada prueba? Compara con las políticas no, on-failure y always.",
+model:"(1) Docker la reinicia sola: el proceso terminó sin que tú lo pidieras.\n(2) NO se reinicia: la detuviste a mano y unless-stopped respeta esa decisión.\n(3) Si la habías detenido a mano, sigue detenida; si estaba corriendo, vuelve a arrancar con Docker.\nComparación:\n- no: nunca reinicia (por defecto).\n- on-failure: reinicia solo si sale con código distinto de 0 (la prueba 1 sí; si sale con 0, no).\n- always: reinicia siempre; tras un docker stop no lo hace en ese momento, pero al reiniciar Docker sí lo vuelve a levantar.\n- unless-stopped: como always, salvo que lo hayas detenido manualmente.\nEsto cubre el requisito de que un contenedor caído se recupere solo.",
+keys:["(1) se reinicia","(2) no se reinicia por stop manual","Diferencia always vs unless-stopped","on-failure depende del código de salida"]},
+
+/* ---------- EXAMEN REAL (interciclo) ---------- */
+{id:"ex-p1-web",unit:"U3",mode:"codigo",exam:true,title:"Examen · Pregunta 1 (versión web1/web2/web3)",
+scenario:"Pregunta 1 del examen interciclo (3 puntos). Indique qué imprime cada paso y, sobre todo, justifique cada respuesta.",
+q:"$ docker run -d --name web1 nginx\n$ docker run -d --name web2 -p 8080:80 nginx\n$ docker run -d --name web3 -p 8080:80 nginx\n$ docker ps\n$ docker stop web1\n$ docker ps -a\n$ docker rm web2\n\n¿Cuál de los tres contenedores NO se ejecutará correctamente y por qué? ¿Qué diferencia hay entre el resultado de docker ps y docker ps -a tras los comandos? ¿Es posible borrar web2 estando en ese estado? Argumente.",
+code:true,
+model:"1) web1: imprime el ID. Arranca; sin -p, Nginx escucha en el 80 solo dentro del contenedor.\n2) web2: imprime el ID. Arranca y toma el puerto 8080 del host (8080 -> 80).\n3) web3: se CREA pero no inicia: \"Bind for 0.0.0.0:8080 failed: port is already allocated\". Queda en estado Created.\n4) docker ps: web1 (80/tcp) y web2 (0.0.0.0:8080->80/tcp). web3 no aparece porque no está corriendo.\n5) docker stop web1: imprime web1; se detiene pero sigue existiendo.\n6) docker ps -a: web1 Exited, web2 Up, web3 Created.\n7) docker rm web2: FALLA, \"container is running\".\n\nNo se ejecuta web3: un puerto del host solo lo usa un proceso a la vez y web2 ya tomó el 8080. web1 no choca porque no publica puertos; cada contenedor tiene su propio 80 interno.\nps muestra solo los que están en ejecución; ps -a muestra todos, también los detenidos (Exited) y los que nunca arrancaron (Created).\nNo se puede borrar web2 en ejecución, para no matar un proceso por accidente: primero docker stop web2 y luego docker rm web2, o docker rm -f web2.",
+keys:["web3 falla por puerto 8080 ocupado en el host (queda Created)","web1 no choca porque no publica puertos","ps = en ejecución; ps -a = todos, con sus estados","rm de web2 falla por estar corriendo; stop + rm o rm -f","Cada paso justificado"]},
+
+{id:"ex-p1-build",unit:"U3",mode:"codigo",exam:true,title:"Examen · Pregunta 1 (versión build/tag/rmi)",
+scenario:"Pregunta 1 de la otra versión del examen (3 puntos). En el directorio hay un Dockerfile válido basado en python:3.11-slim que instala Flask y expone el puerto 5000.",
+q:"$ docker build -t miapp:v1 .\n$ docker build -t miapp:v1 .\n$ docker run -d --name srv1 -p 5000:5000 miapp:v1\n$ docker run -d --name srv2 -p 5000:5000 miapp:v1\n$ docker images\n$ docker tag miapp:v1 miapp:latest\n$ docker images\n$ docker stop srv1\n$ docker rmi miapp:v1\n$ docker ps -a\n\n1. ¿Cuánto tarda el segundo build comparado con el primero y por qué?\n2. ¿Cuál contenedor NO se ejecuta y por qué? Tras el tag, ¿cuántas entradas aparecen en docker images y qué comparten?\n3. ¿docker rmi miapp:v1 tiene éxito o falla? ¿Qué habría que hacer primero? ¿Desaparece miapp:latest?",
+code:true,
+model:"1. El segundo build es casi instantáneo: cada instrucción del Dockerfile genera una capa y Docker la guarda en caché. Como no cambió el Dockerfile ni ningún archivo del contexto, reutiliza todas las capas (CACHED) y no reinstala Flask.\n2. srv2 no se ejecuta: el puerto 5000 del host ya lo tiene srv1 (\"port is already allocated\"); srv2 queda en estado Created. Tras el tag aparecen dos filas, miapp:v1 y miapp:latest, con el MISMO IMAGE ID: un tag es solo otra etiqueta que apunta a la misma imagen y a las mismas capas; no ocupa espacio extra.\n3. Falla: hay contenedores (srv1 detenido y srv2 creado) que se crearon desde esa imagen. Un contenedor detenido todavía existe y depende de la imagen. Primero docker rm srv1 srv2 y luego docker rmi miapp:v1. miapp:latest se mantiene: borrar una etiqueta no borra las otras que apuntan al mismo ID; la imagen solo desaparece cuando no queda ninguna etiqueta ni contenedor que la use.\n(Respuesta que obtuvo 15/15 en el examen: la misma idea.)",
+keys:["Caché de capas en el segundo build","srv2 falla por puerto 5000 ocupado","Dos tags, mismo IMAGE ID, sin espacio extra","rmi falla por contenedores que usan la imagen (aunque estén detenidos)","miapp:latest se mantiene"]},
+
+{id:"ex-p2-imagen",unit:"U3",mode:"codigo",exam:true,title:"Examen · Pregunta 2: una sola imagen con Nginx + Spring + BD",
+scenario:"Pregunta 2 (12 puntos). Te dan una API Spring Boot de inventario (pom.xml, src/, escucha en el puerto 5000, tiene GET /health). Viene configurada con H2 en archivo. Debes construir UNA imagen que ejecute a la vez: un servidor web como punto de entrada, la app Spring Boot y la base de datos, con persistencia. Solo puedes modificar la conexión a la base de datos.",
+q:"Escribe: (1) el Dockerfile, (2) supervisord.conf, (3) la configuración de Nginx, (4) el cambio en application.properties. Luego justifica en un párrafo cada decisión: imagen base, estrategia de build, gestor de procesos, motor de BD y persistencia.",
+starter:"# Etapa 1: build\nFROM maven:3.9.9-eclipse-temurin-21 AS build\n",
+code:true,
+model:"# ---------- Dockerfile ----------\nFROM maven:3.9.9-eclipse-temurin-21 AS build\nWORKDIR /src\nCOPY pom.xml .\nRUN mvn -q dependency:go-offline\nCOPY src ./src\nRUN mvn -q package -DskipTests\n\nFROM eclipse-temurin:21-jre-jammy\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n      nginx postgresql supervisor curl \\\n    && rm -rf /var/lib/apt/lists/*\nWORKDIR /app\nCOPY --from=build /src/target/*.jar app.jar\nCOPY nginx.conf /etc/nginx/sites-available/default\nCOPY supervisord.conf /etc/supervisor/conf.d/app.conf\nCOPY entrypoint.sh /entrypoint.sh\nRUN chmod +x /entrypoint.sh\nENV DB_URL=jdbc:postgresql://localhost:5432/inventario DB_USER=inventario\nVOLUME /var/lib/postgresql/data\nEXPOSE 80\nHEALTHCHECK --interval=10s --start-period=40s CMD curl -fs http://localhost/health || exit 1\nENTRYPOINT [\"/entrypoint.sh\"]\n(La contraseña DB_PASSWORD se pasa con -e al ejecutar, no se escribe en la imagen.)\n\n# ---------- entrypoint.sh ----------\n#!/bin/sh\nset -e\nPGDATA=/var/lib/postgresql/data\nPGBIN=$(ls -d /usr/lib/postgresql/*/bin)\nchown -R postgres:postgres $PGDATA\nif [ ! -s \"$PGDATA/PG_VERSION\" ]; then   # solo la primera vez\n  su postgres -c \"$PGBIN/initdb -D $PGDATA\"\n  su postgres -c \"$PGBIN/pg_ctl -D $PGDATA -w start\"\n  su postgres -c \"psql -c \\\"CREATE USER $DB_USER WITH PASSWORD '$DB_PASSWORD';\\\"\"\n  su postgres -c \"createdb -O $DB_USER inventario\"\n  su postgres -c \"$PGBIN/pg_ctl -D $PGDATA -w stop\"\nfi\nexec /usr/bin/supervisord -n\n\n# ---------- supervisord.conf ----------\n[program:postgres]\ncommand=/bin/sh -c 'exec $(ls -d /usr/lib/postgresql/*/bin)/postgres -D /var/lib/postgresql/data'\nuser=postgres\npriority=10\nautorestart=true\n\n[program:app]\ncommand=java -jar /app/app.jar\npriority=20\nautorestart=true\nstartsecs=20\n\n[program:nginx]\ncommand=nginx -g 'daemon off;'\npriority=30\nautorestart=true\n\n# ---------- nginx.conf ----------\nserver {\n  listen 80;\n  location / {\n    proxy_pass http://127.0.0.1:5000;\n    proxy_set_header Host $host;\n  }\n}\n\n# ---------- application.properties (solo conexión) ----------\nspring.datasource.url=${DB_URL}\nspring.datasource.username=${DB_USER}\nspring.datasource.password=${DB_PASSWORD}\nspring.datasource.driver-class-name=org.postgresql.Driver\n(+ dependencia org.postgresql:postgresql en el pom.xml)\n\nEjecutar: docker run -d -p 8080:80 -e DB_PASSWORD=secreto -v inventario-data:/var/lib/postgresql/data usuario/inventario:1.0\n\nJustificaciones:\n- Imagen base: eclipse-temurin:21-jre-jammy, porque solo se necesita el JRE para ejecutar el .jar y, al ser Ubuntu, apt instala Nginx, PostgreSQL y supervisor de forma sencilla. Alpine sería más pequeña pero complica PostgreSQL y glibc.\n- Build multi-etapa: Maven y el JDK quedan en la etapa de build; la imagen final solo lleva el .jar, así pesa menos y tiene menos superficie de ataque. Copiar pom.xml antes que src aprovecha la caché de dependencias.\n- Gestor de procesos: supervisord, porque un contenedor tiene un solo proceso principal (PID 1). Supervisord es ese PID 1, arranca los tres servicios en orden (priority) y los reinicia si se caen. Un script con & no reiniciaría nada.\n- Motor de BD: PostgreSQL en lugar de H2, porque es un servidor real, multiusuario y transaccional, adecuado para producción; H2 en archivo es para desarrollo. Implicación: hay que inicializarlo y agregar el driver.\n- Persistencia: VOLUME en /var/lib/postgresql/data y ejecutar con -v inventario-data:...; los datos viven fuera de la capa escribible del contenedor y sobreviven a stop, rm y una nueva ejecución. El entrypoint inicializa la BD solo si está vacía.",
+keys:["Multi-etapa: build con Maven, final solo JRE","Instala Nginx, PostgreSQL y un gestor de procesos (supervisord)","Nginx hace proxy_pass al 5000 y es el único puerto expuesto","Cambia la conexión a PostgreSQL (url, usuario, driver)","Volumen para el directorio de datos e inicialización solo la primera vez","Un párrafo de justificación por cada decisión con alternativas"]},
+
+{id:"ex-p2-preguntas",unit:"U3",mode:"decision",exam:true,title:"Examen · Las 3 preguntas escritas y la conclusión",
+scenario:"Preguntas escritas de la Pregunta 2 del examen (cada una puntúa junto con su parte práctica).",
+q:"1. ¿Qué ventaja concreta ofrece el orden en que copió los archivos dentro del Dockerfile? ¿Qué pasaría si lo hiciera en orden inverso?\n2. ¿Qué información debería agregar en Docker Hub para que otro desarrollador pueda usar su imagen sin acceder al código fuente?\n3. Si al ejecutar el contenedor la aplicación Spring Boot tarda 15 segundos en arrancar pero Nginx arranca en 1 segundo, ¿qué problema podría ocurrir y cómo lo resolvería?\n4. Conclusión: ¿qué cambiaría si esta imagen fuera a un entorno de producción real con múltiples instancias?",
+model:"1. Se copia primero pom.xml y se descargan las dependencias, y después se copia src. Cada instrucción es una capa en caché; si cambia una capa se invalidan las siguientes. Así, al modificar el código solo se reconstruyen las capas de src y el empaquetado, y las dependencias (lo más lento) salen de la caché. En orden inverso (COPY src antes, o COPY . . al inicio), cualquier cambio en una clase invalida la capa de dependencias y Maven descarga todo otra vez en cada build.\n2. Qué hace la imagen; el comando listo: docker run -d -p 8080:80 -e DB_PASSWORD=... -v inventario-data:/var/lib/postgresql/data usuario/inventario:1.0; el puerto expuesto (80); el volumen de datos y para qué sirve; las variables de entorno con sus valores por defecto; los endpoints (/health, CRUD de productos con ejemplos de curl); las etiquetas o versiones disponibles; el tiempo aproximado de arranque.\n3. Durante esos ~15 s Nginx ya acepta peticiones pero el puerto 5000 no responde, así que devuelve 502 Bad Gateway. Soluciones: que Nginx arranque después de la app (priority en supervisord, o un script que espere a que /health responda antes de iniciar Nginx); un HEALTHCHECK con start-period para que el contenedor no se marque sano antes de tiempo; y en Nginx reintentos (proxy_next_upstream) o una página de \"iniciando\". Idea clave: ningún servicio atiende antes de que su dependencia esté lista.\n4. Separaría en un contenedor por servicio (docker compose o Kubernetes): varias réplicas de la API detrás de un Nginx o balanceador y una sola base de datos fuera de las réplicas, porque si cada instancia lleva su propia BD, cada una tendría datos distintos. Además: credenciales como secretos y no en la imagen, healthchecks y política de reinicio por servicio, logs centralizados y escalado independiente de cada parte.",
+keys:["Orden de COPY ligado a la caché de capas y su invalidación","Docker Hub: comando run, puertos, volúmenes, variables, endpoints, tags","15 s vs 1 s = 502 y cómo esperar (orden, healthcheck, reintentos)","Producción: separar servicios, réplicas de la API, BD única fuera de las réplicas, secretos"]},
+
+/* Preguntas del examen, una por una */
+{id:"ex-justif",unit:"U3",mode:"decision",exam:true,title:"Examen · Parte 1: los 5 párrafos de justificación",
+scenario:"Parte 1 del examen (4 puntos, la mitad es justificación). Construiste una imagen única con Nginx + Spring Boot + base de datos.",
+q:"Escribe un párrafo por cada decisión, explicando POR QUÉ la elegiste frente a las alternativas:\n1. ¿Por qué esa imagen base?\n2. ¿Por qué esa estrategia de build (una etapa, multi-etapa)?\n3. ¿Qué gestor de procesos usas y por qué?\n4. ¿Qué motor de base de datos elegiste y qué implicaciones tiene?\n5. ¿Cómo persisten los datos si el contenedor se reinicia?",
+model:"1. Imagen base: eclipse-temurin:21-jre-jammy. Solo necesito el JRE para ejecutar el .jar (no el JDK completo) y, al ser Ubuntu, puedo instalar Nginx, PostgreSQL y supervisor con apt. Descarté alpine porque PostgreSQL y algunas librerías nativas dan problemas con musl, y descarté una imagen JDK porque pesa más y trae herramientas que no se usan en producción. Uso versión fija para que el build sea reproducible.\n2. Multi-etapa: la primera etapa (maven) compila y empaqueta; la segunda solo copia el .jar. Así la imagen final no lleva Maven, el JDK ni el código fuente: es más pequeña, se descarga más rápido y tiene menos superficie de ataque. Con una sola etapa todo eso quedaría dentro.\n3. Supervisord: un contenedor tiene un proceso principal (PID 1); si solo lanzo uno, los otros dos no corren, y si uno muere nadie lo levanta. Supervisord es el PID 1, arranca PostgreSQL, la app y Nginx en orden (priority) y los reinicia si fallan. Un script con & arrancaría todo pero no vigilaría ni reiniciaría nada.\n4. PostgreSQL en vez de H2: es un servidor real, transaccional y multiusuario, apto para producción y para que en el futuro la BD pueda separarse en su propio contenedor. Implica instalarlo, inicializar el clúster la primera vez, crear usuario y base, y agregar el driver org.postgresql al pom y cambiar la URL de conexión.\n5. El directorio /var/lib/postgresql/data se declara como VOLUME y se ejecuta con -v nombre:/var/lib/postgresql/data. Los datos quedan fuera de la capa escribible del contenedor, así sobreviven a stop/start e incluso a rm y crear un contenedor nuevo. El entrypoint solo inicializa la BD si el directorio está vacío, para no borrar datos existentes.",
+keys:["Cada decisión con su alternativa descartada","Imagen base: JRE y versión fija","Multi-etapa: tamaño y superficie de ataque","Supervisord: PID 1, orden y reinicio","PostgreSQL vs H2 con implicaciones","Volumen + inicializar solo si está vacío"]},
+
+{id:"ex-orden",unit:"U3",mode:"concepto",exam:true,title:"Examen · Parte 2: el orden de COPY",
+scenario:"Pregunta escrita de la Parte 2 del examen.",
+q:"¿Qué ventaja concreta ofrece el orden en que copió los archivos dentro del Dockerfile? ¿Qué pasaría si lo hiciera en orden inverso?",
+model:"Copio primero pom.xml y descargo dependencias (mvn dependency:go-offline), y después copio src y empaqueto. Docker guarda cada instrucción como una capa en caché y, cuando una capa cambia, todas las siguientes se reconstruyen. Como el código cambia mucho más que las dependencias, con este orden un cambio en una clase solo rehace el COPY src y el package; la descarga de dependencias (lo más lento) sale de caché. Si lo hago al revés (COPY src antes, o COPY . . al inicio), cualquier cambio de código invalida la capa de dependencias y Maven vuelve a descargar todo en cada build: builds de minutos en lugar de segundos.",
+keys:["Cada instrucción es una capa en caché","Cambiar una capa invalida las siguientes","Dependencias antes que código porque cambian menos","Orden inverso = reinstala dependencias en cada build"]},
+
+{id:"ex-hub",unit:"U3",mode:"codigo",exam:true,title:"Examen · Parte 3: publicar y documentar en Docker Hub",
+scenario:"Parte 3 del examen. Tu imagen local se llama inventario:1.0 y tu usuario de Docker Hub es tuusuario.",
+q:"1. Escribe los comandos para publicarla de forma que cualquiera la descargue con un solo comando.\n2. ¿Qué información debería agregar en Docker Hub para que otro desarrollador pueda usar su imagen sin necesitar acceso al código fuente?",
+starter:"$ docker login\n",
+code:true,
+model:"1.\n$ docker login\n$ docker tag inventario:1.0 tuusuario/inventario:1.0\n$ docker tag inventario:1.0 tuusuario/inventario:latest\n$ docker push tuusuario/inventario:1.0\n$ docker push tuusuario/inventario:latest\n(El repositorio debe quedar público.) Cualquiera la usa con: docker run -d -p 8080:80 -v inventario-data:/var/lib/postgresql/data tuusuario/inventario:1.0\n\n2. En la descripción del repositorio:\n- Qué hace la imagen y qué servicios trae (Nginx, Spring Boot, PostgreSQL).\n- El comando docker run completo listo para copiar.\n- Puerto expuesto (80) y a qué se mapea.\n- Volumen donde se guardan los datos y por qué hay que montarlo.\n- Variables de entorno que acepta y sus valores por defecto (DB_PASSWORD, etc.).\n- Endpoints: GET /health y el CRUD de productos con ejemplos de curl.\n- Etiquetas disponibles (1.0, latest) y qué cambia entre ellas.\n- Tiempo de arranque aproximado (Spring tarda unos segundos).",
+keys:["tag con usuario/repositorio:versión","push y repositorio público","Comando run de ejemplo","Puertos, volumen, variables, endpoints y tags en la descripción"]},
+
+{id:"ex-pruebas",unit:"U3",mode:"codigo",exam:true,title:"Examen · Parte 4: probar los tres servicios",
+scenario:"Parte 4 del examen. Debes descargar tu imagen desde Docker Hub como lo haría un tercero (sin archivos locales) y demostrar que funciona. El docente comentó en un intento: \"no se evidencia funcionamiento\".",
+q:"Escribe la secuencia de comandos que ejecutarías (y qué captura tomarías) para demostrar:\n1. Que el servidor web recibe las peticiones y las redirige.\n2. Que la app responde y opera sobre la base de datos (crear, listar, actualizar, eliminar).\n3. Que los datos persisten si el contenedor se detiene y se vuelve a iniciar.\nRecuerda que cada captura debe mostrar fecha y hora.",
+starter:"$ date\n$ docker rmi tuusuario/inventario:1.0\n",
+code:true,
+model:"# Partir sin imagen local\n$ date\n$ docker rmi tuusuario/inventario:1.0        (por si existía)\n$ docker run -d --name inv -p 8080:80 -v inv-data:/var/lib/postgresql/data tuusuario/inventario:1.0\n  -> se ve \"Unable to find image locally... Pulling from tuusuario/inventario\"   [captura 6]\n\n# 1. Nginx recibe y redirige\n$ date; curl -i http://localhost:8080/health\n  -> HTTP/1.1 200, cabecera Server: nginx, cuerpo de Spring     [captura 7]\n  (el 8080 del host llega al 80 de Nginx, que reenvía al 5000)\n\n# 2. CRUD sobre la BD\n$ curl -X POST http://localhost:8080/api/productos -H \"Content-Type: application/json\" -d '{\"nombre\":\"Teclado\",\"stock\":10}'\n$ curl http://localhost:8080/api/productos\n$ curl -X PUT http://localhost:8080/api/productos/1 -H \"Content-Type: application/json\" -d '{\"nombre\":\"Teclado\",\"stock\":7}'\n$ curl -X DELETE http://localhost:8080/api/productos/1\n$ docker exec inv su postgres -c \"psql -d inventario -c 'select * from producto;'\"\n  -> demuestra que los datos están en PostgreSQL, no en memoria   [captura 8]\n\n# 3. Persistencia\n$ curl -X POST ... (crear otro producto)\n$ docker stop inv && docker start inv     (o docker rm -f inv y volver a hacer docker run con el mismo -v)\n$ date; curl http://localhost:8080/api/productos\n  -> el producto sigue ahí   [captura 9]\n\nLa ruta exacta (/api/productos) depende del ProductoController; se revisa antes en el código.",
+keys:["Ejecuta desde Docker Hub (pull) sin imagen local","Prueba por Nginx (puerto del host), no directo al 5000","Las 4 operaciones del CRUD","Evidencia de que está en la BD","Detener/iniciar (o recrear con el mismo volumen) y mostrar que el dato sigue","Fecha y hora en cada captura"]},
+
+{id:"ex-conclusion",unit:"U3",mode:"decision",exam:true,title:"Examen · Conclusión: producción con múltiples instancias",
+scenario:"Último punto del informe del examen.",
+q:"¿Qué cambiaría si esta imagen (Nginx + Spring + PostgreSQL en un solo contenedor) fuera a un entorno de producción real con múltiples instancias? Justifica cada cambio.",
+model:"1. Separar en un contenedor por servicio (docker compose, Swarm o Kubernetes): si levanto 3 copias de la imagen única, tendría 3 bases de datos con datos distintos; el estado debe vivir en una sola BD compartida fuera de las réplicas.\n2. La API Spring Boot sí se replica (es sin estado si guarda todo en la BD), detrás de un único Nginx o balanceador que reparte la carga y es el único punto de entrada.\n3. La BD en su propio contenedor con volumen o, mejor, un servicio gestionado con respaldos y réplica, porque es el componente más crítico.\n4. Credenciales como secretos o variables inyectadas al ejecutar, nunca dentro de la imagen.\n5. Healthchecks y políticas de reinicio por servicio, en lugar de que supervisord lo maneje todo dentro de un contenedor.\n6. Redes: la BD en una red interna sin puertos publicados.\n7. Logs y monitoreo centralizados, y despliegues sin caída actualizando una réplica a la vez.\nCon eso cada parte escala y falla por separado, que es la idea de un sistema distribuido.",
+keys:["Separar servicios en contenedores distintos","Una sola BD compartida (por qué no replicar la imagen completa)","Réplicas de la API tras balanceador","Secretos, red interna, healthchecks/reinicio por servicio"]},
+
+/* Simulacros: versiones nuevas con el mismo formato */
+{id:"sim-p1-redes",unit:"U3",mode:"codigo",exam:true,title:"Simulacro · Pregunta 1: redes y DNS",
+scenario:"Versión nueva de la Pregunta 1 (3 puntos). Indique qué imprime u ocurre en cada paso y justifique. La imagen miapi:1.0 escucha en el 8000.",
+q:"$ docker network create red1\n$ docker run -d --name db --network red1 -e POSTGRES_PASSWORD=x postgres:16.4\n$ docker run -d --name api --network red1 -p 8000:8000 miapi:1.0\n$ docker run --rm --network red1 alpine ping -c 1 db\n$ docker run --rm alpine ping -c 1 db\n$ docker network rm red1\n\n1. ¿Por qué un ping funciona y el otro no?\n2. ¿Se puede llegar a la base de datos desde el navegador del host? ¿Y a la API?\n3. ¿Qué pasa con docker network rm red1 y por qué?",
+code:true,
+model:"1) Crea la red red1 (imprime su ID). Es una red bridge definida por el usuario: trae DNS interno.\n2) db arranca en red1; imprime ID. No publica puertos.\n3) api arranca en red1 y publica 8000 en el host.\n4) Funciona: alpine está en red1 y el DNS de Docker resuelve el nombre db a la IP del contenedor (1 paquete recibido). --rm borra el contenedor al terminar.\n5) Falla con \"bad address 'db'\": este contenedor está en la red bridge por defecto, que no está en red1 y no tiene resolución de nombres entre contenedores. Están aislados.\n6) Falla: \"network red1 has active endpoints\": db y api siguen conectados. Habría que detenerlos y eliminarlos (o desconectarlos) primero.\n\nLa BD no es accesible desde el host porque no publicó puertos (-p); solo la ven los contenedores de red1. Es justo lo que se busca por seguridad. La API sí: http://localhost:8000. La API se conecta a la BD usando el nombre db como host, no una IP.",
+keys:["Red de usuario tiene DNS por nombre de contenedor","Red por defecto no resuelve nombres / está aislada","Sin -p no hay acceso desde el host","network rm falla por endpoints activos"]},
+
+{id:"sim-p1-restart",unit:"U3",mode:"codigo",exam:true,title:"Simulacro · Pregunta 1: reinicio y logs",
+scenario:"Versión nueva de la Pregunta 1 (3 puntos). Indique qué ocurre en cada paso y justifique.",
+q:"$ docker run -d --name w --restart unless-stopped nginx:1.27\n$ docker exec w nginx -s stop\n$ docker ps\n$ docker stop w\n$ docker ps -a\n$ docker start w\n$ docker logs w\n\n1. Después del exec, ¿el contenedor queda detenido? ¿Por qué?\n2. Después de docker stop, ¿Docker lo vuelve a levantar? ¿Por qué?\n3. ¿Qué muestra docker logs: solo la última ejecución o todas?",
+code:true,
+model:"1) Crea y arranca w con política unless-stopped; imprime el ID.\n2) nginx -s stop detiene el proceso principal de Nginx (PID 1). El contenedor termina, pero como no lo detuvo el usuario con docker stop, la política unless-stopped hace que Docker lo reinicie solo.\n3) docker ps: w aparece Up, con pocos segundos (\"Up 2 seconds\"), porque acaba de reiniciarse.\n4) docker stop w: imprime w. Es una detención manual.\n5) docker ps -a: w Exited. Docker NO lo reinicia: unless-stopped respeta que el usuario lo detuvo.\n6) docker start w: vuelve a Up.\n7) docker logs w: muestra los logs de TODAS las ejecuciones de ese contenedor, porque los logs pertenecen al contenedor y este sigue siendo el mismo (no se eliminó). Solo se pierden con docker rm.\nComparación: con --restart no, el paso 2 lo dejaría detenido; con always, tras docker stop tampoco se reinicia en ese momento, pero sí al reiniciar Docker.",
+keys:["Se reinicia solo porque cayó sin docker stop","docker stop manual no se reinicia con unless-stopped","Logs son del contenedor: incluyen todas sus ejecuciones","Compara con otra política"]},
+
+{id:"sim-p1-cache",unit:"U3",mode:"codigo",exam:true,title:"Simulacro · Pregunta 1: qué capas se reconstruyen",
+scenario:"Versión nueva de la Pregunta 1 (3 puntos). Dockerfile:\n\nFROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .\nCMD [\"python\", \"app.py\"]",
+q:"$ docker build -t notas:1 .\n(modificas una línea de app.py)\n$ docker build -t notas:2 .\n(agregas una librería en requirements.txt)\n$ docker build -t notas:3 .\n$ docker images\n\n1. En el build de notas:2 y en el de notas:3, ¿qué pasos salen de caché y cuáles se ejecutan de nuevo? Justifica.\n2. ¿Cuántas imágenes con IMAGE ID distinto hay? ¿notas:1 y notas:2 comparten algo?",
+code:true,
+model:"1. notas:1: se ejecutan todos los pasos (primera vez).\nnotas:2: FROM, WORKDIR, COPY requirements.txt y RUN pip salen de CACHÉ, porque requirements.txt no cambió. COPY . . se ejecuta de nuevo porque app.py cambió, y CMD también (todo lo que viene después de una capa cambiada se rehace). Rápido.\nnotas:3: FROM y WORKDIR en caché; COPY requirements.txt cambia, entonces se invalidan las siguientes: RUN pip install vuelve a instalar todo, COPY . . y CMD también. Lento.\n2. Tres IMAGE ID distintos (notas:1, notas:2, notas:3), porque su contenido es diferente (a diferencia de docker tag, que no crea imágenes nuevas). notas:1 y notas:2 comparten las capas de la base, WORKDIR, requirements y la de pip; solo difieren en la capa de COPY . .; esas capas compartidas se guardan una sola vez en disco. notas:3 solo comparte la base y WORKDIR.",
+keys:["notas:2: dependencias en caché, solo se rehace COPY . .","notas:3: cambiar requirements invalida pip y lo siguiente","Una capa cambiada invalida las siguientes","3 IMAGE ID distintos; capas compartidas se guardan una vez"]},
+
+{id:"sim-p2-flask",unit:"U3",mode:"codigo",exam:true,title:"Simulacro · Pregunta 2: imagen única con Flask",
+scenario:"Versión nueva de la Pregunta 2. Recibes una API Flask de reservas de canchas (app.py, requirements.txt con flask, gunicorn y psycopg2-binary). Escucha en el puerto 8000 con gunicorn y lee la conexión de la variable DATABASE_URL. Tiene GET /salud. Debes construir UNA imagen con Nginx (entrada), la app y PostgreSQL, con persistencia.",
+q:"Escribe el Dockerfile, el supervisord.conf y la configuración de Nginx. Justifica: imagen base, si usas multi-etapa o no, gestor de procesos y persistencia.",
+starter:"FROM python:3.12-slim-bookworm\n",
+code:true,
+model:"# Dockerfile\nFROM python:3.12-slim-bookworm\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n      nginx postgresql supervisor \\\n    && rm -rf /var/lib/apt/lists/*\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCOPY nginx.conf /etc/nginx/sites-available/default\nCOPY supervisord.conf /etc/supervisor/conf.d/app.conf\nCOPY entrypoint.sh /entrypoint.sh\nRUN chmod +x /entrypoint.sh\nENV DATABASE_URL=postgresql://reservas:reservas@localhost:5432/reservas\nVOLUME /var/lib/postgresql/data\nEXPOSE 80\nENTRYPOINT [\"/entrypoint.sh\"]\n\n# supervisord.conf\n[program:postgres]\ncommand=/bin/sh -c 'exec $(ls -d /usr/lib/postgresql/*/bin)/postgres -D /var/lib/postgresql/data'\nuser=postgres\npriority=10\nautorestart=true\n\n[program:api]\ncommand=gunicorn -b 127.0.0.1:8000 app:app\ndirectory=/app\npriority=20\nautorestart=true\n\n[program:nginx]\ncommand=nginx -g 'daemon off;'\npriority=30\nautorestart=true\n\n# nginx.conf\nserver {\n  listen 80;\n  location / { proxy_pass http://127.0.0.1:8000; }\n}\n\n(entrypoint.sh: igual que en Spring: initdb + crear usuario y BD solo si el directorio está vacío, luego exec supervisord -n)\n\nJustificaciones: python:3.12-slim-bookworm porque trae Python listo y es Debian, así apt instala Nginx, PostgreSQL y supervisor; versión fija para reproducibilidad. No hace falta multi-etapa: Python no se compila a un artefacto, y psycopg2-binary no necesita compilador; una etapa con requirements antes del código ya aprovecha la caché. Supervisord como PID 1 para arrancar en orden y reiniciar los tres procesos. gunicorn escucha en 127.0.0.1 porque solo Nginx debe llegar a él. Persistencia con VOLUME y -v nombre:/var/lib/postgresql/data.",
+keys:["Base con versión fija y justificada","Requirements antes del código","Supervisord con los 3 programas y prioridades","Nginx hace proxy a la app","Volumen para los datos","Justifica por qué no (o sí) multi-etapa"]},
+
+{id:"sim-p2-compose",unit:"U3",mode:"decision",exam:true,title:"Simulacro · Pregunta 2 con compose: comparar enfoques",
+scenario:"Variante posible del examen: en lugar de una sola imagen, el docente pide la misma app de inventario (Spring Boot, 5000) con Nginx y PostgreSQL usando docker compose.",
+q:"1. Escribe un docker-compose.yml mínimo con los tres servicios, red interna para la BD, volumen y healthcheck.\n2. Compara este enfoque con la imagen única: ventajas y desventajas de cada uno, y cuál elegirías para producción.",
+model:"1.\nservices:\n  web:\n    image: nginx:1.27-alpine\n    ports: [\"8080:80\"]\n    volumes: [\"./nginx.conf:/etc/nginx/conf.d/default.conf:ro\"]\n    depends_on: { app: { condition: service_healthy } }\n    networks: [front]\n  app:\n    image: tuusuario/inventario-app:1.0\n    environment:\n      DB_URL: jdbc:postgresql://db:5432/inventario\n      DB_USER: inventario\n      DB_PASSWORD: \${DB_PASSWORD}\n    healthcheck:\n      test: [\"CMD\", \"wget\", \"-qO-\", \"http://localhost:5000/health\"]\n      start_period: 30s\n    depends_on: { db: { condition: service_healthy } }\n    networks: [front, back]\n    restart: unless-stopped\n  db:\n    image: postgres:16.4-alpine\n    environment:\n      POSTGRES_DB: inventario\n      POSTGRES_USER: inventario\n      POSTGRES_PASSWORD: \${DB_PASSWORD}\n    volumes: [\"pgdata:/var/lib/postgresql/data\"]\n    healthcheck: { test: [\"CMD-SHELL\", \"pg_isready -U inventario\"], interval: 5s }\n    networks: [back]\nnetworks: { front: {}, back: { internal: true } }\nvolumes: { pgdata: {} }\n\n2. Imagen única: ventaja, un solo docker run para quien la usa (fácil de distribuir y probar). Desventajas: rompe \"un proceso por contenedor\", necesita supervisord, no se puede escalar la app sin duplicar la BD, una actualización de la app obliga a reconstruir todo y los logs y healthchecks quedan mezclados.\nCompose: cada servicio usa su imagen oficial, escala y se actualiza por separado (puedo tener 3 réplicas de app), healthchecks y reinicio por servicio, la BD aislada en red interna. Desventaja: el usuario necesita el archivo compose, no solo un docker run.\nPara producción elijo compose (o un orquestador), por escalabilidad, aislamiento de fallos y mantenimiento. La imagen única la dejaría para una demo.",
+keys:["Compose con los 3 servicios, red interna y volumen","healthcheck + depends_on condition","Ventajas y desventajas de ambos","Elige con justificación para producción"]}
+];
+
+const KEY="sd-practica-v1";
+let S={answers:{},status:{},fb:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+let filt={unit:"all",mode:"all"};
+let cur=EX[0].id;
+try{const h=location.hash.slice(1);if(EX.some(x=>x.id===h))cur=h;}catch(e){}
+let samplePromise=(window.claude&&window.claude.use)?window.claude.use("sample"):Promise.resolve(null);
+let sampleFn=null, sampleState="loading";
+samplePromise.then(s=>{sampleFn=s;sampleState=s?"ok":"none";render();}).catch(()=>{sampleState="none";render();});
+let busy=null;
+
+function visible(){return EX.filter(x=>(filt.unit==="all"||x.unit===filt.unit)&&(filt.mode==="all"||(filt.mode==="examen"?x.exam:x.mode===filt.mode)));}
+function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+
+function renderList(){
+  const ol=document.getElementById("list");ol.replaceChildren();
+  const v=visible();
+  if(!v.length){ol.append(el("li","empty","No hay ejercicios con estos filtros."));return;}
+  v.forEach(x=>{
+    const li=el("li");const b=el("button");
+    b.setAttribute("aria-current",x.id===cur?"true":"false");
+    const st=S.status[x.id];
+    const d=el("span","dot"+(st==="ok"?" ok":st==="rep"?" rep":(S.answers[x.id]?" tried":"")));
+    b.append(d,el("span",null,x.title),el("span","tag "+x.unit,x.unit));
+    b.onclick=()=>{cur=x.id;try{history.replaceState(null,"","#"+x.id);}catch(e){}render();document.getElementById("card").scrollIntoView({behavior:"smooth",block:"start"});};
+    li.append(b);ol.append(li);
+  });
+}
+function renderProgress(){
+  const n=EX.length,ok=EX.filter(x=>S.status[x.id]==="ok").length,rep=EX.filter(x=>S.status[x.id]==="rep").length;
+  document.getElementById("progText").textContent=`${ok} de ${n} dominadas · ${rep} para repasar`;
+  document.getElementById("barOk").style.width=(ok/n*100)+"%";
+  document.getElementById("barRep").style.width=(rep/n*100)+"%";
+}
+
+function renderFeedback(box,f){
+  box.replaceChildren();
+  if(!f)return;
+  const head=el("div","fb-head");
+  const n=Number(f.nota);
+  head.append(el("span","score "+(n>=8?"good":n>=5?"mid":"low"),isFinite(n)?`${n}/10`:"–"),el("strong",null,f.veredicto||""));
+  box.append(head);
+  const sec=(t,arr)=>{if(Array.isArray(arr)&&arr.length){box.append(el("h4",null,t));const ul=el("ul");arr.forEach(a=>ul.append(el("li",null,String(a))));box.append(ul);}};
+  sec("Lo que está bien",f.aciertos);sec("Lo que falta",f.faltas);sec("Errores",f.errores);
+  if(f.consejo){box.append(el("h4",null,"Para mejorar"));box.append(el("p",null,String(f.consejo)));}
+}
+
+function render(){
+  renderList();renderProgress();
+  const x=EX.find(e=>e.id===cur)||EX[0];
+  const c=document.getElementById("card");c.replaceChildren();
+  const meta=el("div","meta");
+  meta.append(el("span","tag "+x.unit,x.unit),el("span",null,UNITS[x.unit]),el("span","mode",MODES[x.mode]));
+  if(x.exam)meta.append(el("span","mode exam","Examen real"));
+  c.append(meta,el("h2",null,x.title));
+  const sc=el("div","scenario");sc.append(el("b",null,"Caso"));
+  const sp=el("div");sp.style.whiteSpace="pre-wrap";sp.textContent=x.scenario;sc.append(sp);c.append(sc);
+  if(x.code&&x.q.includes("$ ")){const parts=x.q.split("\n\n");parts.forEach(p=>{if(p.trim().startsWith("$")){c.append(el("pre",null,p));}else c.append(el("p","q",p));});}
+  else c.append(el("p","q",x.q));
+
+  const ta=el("textarea",x.code?"code":"");ta.id="ans-"+x.id;ta.spellcheck=!x.code;
+  ta.setAttribute("aria-label","Tu respuesta");
+  ta.placeholder=x.code?"Escribe aquí tu código o comandos…":"Escribe tu respuesta y tu justificación…";
+  ta.value=S.answers[x.id]!=null?S.answers[x.id]:(x.starter||"");
+  ta.addEventListener("input",()=>{S.answers[x.id]=ta.value;save();});
+  ta.addEventListener("keydown",e=>{if(e.key==="Tab"&&x.code){e.preventDefault();const s=ta.selectionStart;ta.setRangeText("  ",s,ta.selectionEnd,"end");S.answers[x.id]=ta.value;save();}});
+  c.append(ta);
+
+  const act=el("div","actions");
+  const bRev=el("button","btn primary","Revisar con Claude");
+  const bModel=el("button","btn","Ver respuesta modelo");
+  const hint=el("span","hint");
+  act.append(bRev,bModel,hint);c.append(act);
+  if(sampleState==="none"){bRev.hidden=true;hint.textContent="La revisión con Claude no está disponible aquí. Compara con la respuesta modelo.";}
+  else if(sampleState==="loading"){bRev.disabled=true;hint.textContent="Preparando la revisión…";}
+
+  const fb=el("div","fb");fb.hidden=!S.fb[x.id];renderFeedback(fb,S.fb[x.id]);c.append(fb);
+
+  const model=el("div","model");model.hidden=true;
+  model.append(el("h3",null,"Respuesta modelo"));
+  if(x.code)model.append(el("pre",null,x.model));else model.append(el("div","txt",x.model));
+  model.append(el("h3",null,"Lo que el docente busca"));
+  const ul=el("ul","keys");x.keys.forEach(k=>ul.append(el("li",null,k)));model.append(ul);
+  c.append(model);
+  bModel.onclick=()=>{model.hidden=!model.hidden;bModel.textContent=model.hidden?"Ver respuesta modelo":"Ocultar respuesta modelo";};
+
+  bRev.onclick=async()=>{
+    if(!sampleFn)return;
+    const ans=ta.value.trim();
+    if(ans.length<15||ans===(x.starter||"").trim()){hint.textContent="Escribe tu respuesta antes de pedir la revisión.";return;}
+    if(busy)busy.abort();
+    const ctl=new AbortController();busy=ctl;
+    bRev.disabled=true;hint.textContent="Claude está revisando…";
+    fb.hidden=false;fb.replaceChildren(el("p","stream","Pensando…"));
+    const prompt=`Eres el docente de Sistemas Distribuidos (UPS, Ecuador) corrigiendo una pregunta de examen. Corriges en español claro y directo, tuteando a la estudiante. En tus exámenes las justificaciones técnicas pesan tanto como el resultado: una respuesta correcta sin argumentar no tiene nota completa.
+
+Tema: ${UNITS[x.unit]} · Modalidad: ${MODES[x.mode]}
+CASO:
+${x.scenario}
+
+PREGUNTA:
+${x.q}
+
+RESPUESTA DE REFERENCIA (no es la única válida; acepta otras soluciones técnicamente correctas y bien justificadas):
+${x.model}
+
+PUNTOS QUE SE EVALÚAN:
+${x.keys.map(k=>"- "+k).join("\n")}
+
+RESPUESTA DE LA ESTUDIANTE:
+"""
+${ans.slice(0,8000)}
+"""
+
+Evalúa solo lo que escribió la estudiante. Si hay código, revisa si funcionaría de verdad (sintaxis, puertos, rutas, orden). No reescribas toda la respuesta modelo.
+Responde SOLO con un JSON así:
+{"nota": número de 0 a 10 (puede tener un decimal), "veredicto": "frase corta", "aciertos": ["..."], "faltas": ["lo que no mencionó y se esperaba"], "errores": ["afirmaciones o código incorrectos, explicando por qué"], "consejo": "una o dos frases concretas para mejorar"}`;
+    try{
+      const r=await sampleFn.json(prompt,{signal:ctl.signal,cache:false});
+      if(!r||typeof r!=="object")throw{code:"invalid_json"};
+      S.fb[x.id]=r;save();
+      if(x.id===cur){renderFeedback(fb,r);hint.textContent="";}
+      renderList();
+    }catch(e){
+      const code=e&&e.code;
+      if(code==="cancelled"){fb.hidden=!S.fb[x.id];renderFeedback(fb,S.fb[x.id]);hint.textContent="";}
+      else if(code==="not_granted"||code==="sampling_disabled"||code==="not_declared"||code==="capability_disabled"){sampleState="none";bRev.hidden=true;fb.hidden=true;hint.textContent="La revisión con Claude no está permitida. Compara con la respuesta modelo.";}
+      else{fb.replaceChildren(el("p","stream",code==="rate_limited"?"Demasiadas revisiones seguidas. Espera un momento y vuelve a intentarlo.":"No se pudo completar la revisión. Vuelve a intentarlo."));hint.textContent="";}
+    }finally{if(busy===ctl)busy=null;bRev.disabled=false;}
+  };
+
+  const mark=el("div","mark");
+  mark.append(el("span","hint","¿Cómo te fue?"));
+  const bOk=el("button","btn okb","La domino");const bRep=el("button","btn repb","Repasar otra vez");
+  bOk.setAttribute("aria-pressed",S.status[x.id]==="ok"?"true":"false");
+  bRep.setAttribute("aria-pressed",S.status[x.id]==="rep"?"true":"false");
+  bOk.onclick=()=>{S.status[x.id]=S.status[x.id]==="ok"?undefined:"ok";save();render();};
+  bRep.onclick=()=>{S.status[x.id]=S.status[x.id]==="rep"?undefined:"rep";save();render();};
+  const nav=el("div","nav");
+  const v=visible();const i=v.findIndex(e=>e.id===x.id);
+  const bPrev=el("button","btn","← Anterior"),bNext=el("button","btn","Siguiente →");
+  bPrev.disabled=i<=0;bNext.disabled=i<0||i>=v.length-1;
+  bPrev.onclick=()=>{cur=v[i-1].id;render();};bNext.onclick=()=>{cur=v[i+1].id;render();};
+  nav.append(bPrev,bNext);mark.append(bOk,bRep,nav);c.append(mark);
+}
+
+document.querySelectorAll(".chip[data-f]").forEach(b=>b.addEventListener("click",()=>{
+  filt[b.dataset.f]=b.dataset.v;
+  document.querySelectorAll(`.chip[data-f="${b.dataset.f}"]`).forEach(o=>o.setAttribute("aria-pressed",o===b?"true":"false"));
+  const v=visible();if(v.length&&!v.some(x=>x.id===cur))cur=v[0].id;render();
+}));
+document.getElementById("rand").onclick=()=>{
+  const v=visible().filter(x=>S.status[x.id]!=="ok");const pool=v.length?v:visible();
+  if(pool.length){cur=pool[Math.floor(Math.random()*pool.length)].id;render();}
+};
+render();
+</script>
+</body>
+</html>
